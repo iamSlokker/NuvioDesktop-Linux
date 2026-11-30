@@ -6,7 +6,10 @@
 package com.nuvio.app.core.ui
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.portal.LinuxFileChooserPortal
+import com.nuvio.app.core.portal.PortalFileFilter
 import com.nuvio.app.core.storage.DesktopStorage
+import com.nuvio.app.features.player.desktop.DesktopHostOs
 import com.nuvio.app.features.input.GamepadContext
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
@@ -138,7 +141,7 @@ internal actual object NavigationSoundPlatform {
 
     actual suspend fun pickAndValidateCustomSound(initialPath: String?): NavigationSoundPickResult =
         withContext(Dispatchers.IO) {
-            val selectedFile = pickFileOnEdt(initialPath) ?: return@withContext NavigationSoundPickResult.Cancelled
+            val selectedFile = pickFile(initialPath) ?: return@withContext NavigationSoundPickResult.Cancelled
             val validationError = validateCustomSoundFile(selectedFile)
             if (validationError != null) {
                 NavigationSoundPickResult.Invalid(validationError)
@@ -176,6 +179,57 @@ internal actual object NavigationSoundPlatform {
             "Unsupported audio format. Choose a WAV, AIFF, or AU file."
         }
     }
+
+    private fun pickFile(initialPath: String?): File? = when {
+        // Linux: the Flatpak's pickers all go through the file chooser portal, which hands back a
+        // document-portal path the sandbox can read again on the next launch. The other packages
+        // use Swing's chooser, as the app's other Linux pickers do, rather than AWT's X11 dialog.
+        LinuxFileChooserPortal.applies ->
+            LinuxFileChooserPortal.openFile(SOUND_PICKER_TITLE, PortalSoundFilter, initialPath)?.let(::File)
+        DesktopHostOs.current == DesktopHostOs.LINUX -> pickFileWithSwingOnEdt(initialPath)
+        else -> pickFileOnEdt(initialPath)
+    }
+
+    private val PortalSoundFilter = PortalFileFilter(
+        "Sounds (*.wav, *.aiff, *.au)",
+        // The portal matches globs as written, so both cases.
+        listOf("*.wav", "*.aiff", "*.aif", "*.au", "*.WAV", "*.AIFF", "*.AIF", "*.AU"),
+    )
+
+    private const val SOUND_PICKER_TITLE = "Select navigation sound"
+
+    private fun pickFileWithSwingOnEdt(initialPath: String?): File? {
+        var chosen: File? = null
+        val runChooser = Runnable {
+            // GTK's look and feel is not in the Linux image; Metal is.
+            runCatching { javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName()) }
+            val chooser = javax.swing.JFileChooser(soundPickerStartFolder(initialPath)).apply {
+                dialogTitle = SOUND_PICKER_TITLE
+                fileSelectionMode = javax.swing.JFileChooser.FILES_ONLY
+                isMultiSelectionEnabled = false
+                fileFilter = javax.swing.filechooser.FileNameExtensionFilter(
+                    "Sounds (*.wav, *.aiff, *.au)", *CUSTOM_SOUND_EXTENSIONS.toTypedArray(),
+                )
+            }
+            if (chooser.showOpenDialog(soundDialogOwner()) == javax.swing.JFileChooser.APPROVE_OPTION) {
+                chosen = chooser.selectedFile
+            }
+        }
+        runCatching {
+            if (SwingUtilities.isEventDispatchThread()) runChooser.run() else SwingUtilities.invokeAndWait(runChooser)
+        }.onFailure { error ->
+            log.w(error) { "Sound file chooser failed" }
+        }
+        return chosen
+    }
+
+    private fun soundPickerStartFolder(initialPath: String?): File =
+        initialPath
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::File)
+            ?.let { if (it.isDirectory) it else it.parentFile }
+            ?.takeIf { it.isDirectory }
+            ?: File(System.getProperty("user.home", "."))
 
     private fun pickFileOnEdt(initialPath: String?): File? {
         var chosen: File? = null
