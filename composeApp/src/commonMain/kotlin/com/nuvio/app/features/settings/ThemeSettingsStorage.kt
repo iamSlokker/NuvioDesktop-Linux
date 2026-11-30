@@ -19,6 +19,10 @@ internal expect object ThemeSettingsStorage {
     fun saveAccentGradientDirection(directionName: String)
     fun loadAmoledEnabled(): Boolean?
     fun saveAmoledEnabled(enabled: Boolean)
+    fun loadBrowsePageBackgroundMode(): String?
+    fun saveBrowsePageBackgroundMode(modeName: String)
+    fun loadBrowsePageBackgroundHomeStyles(): String?
+    fun saveBrowsePageBackgroundHomeStyles(styleNames: String)
     fun loadLiquidGlassNativeTabBarEnabled(): Boolean?
     fun saveLiquidGlassNativeTabBarEnabled(enabled: Boolean)
     fun loadDesktopColumnGuidesVisible(): Boolean?

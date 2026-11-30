@@ -1659,7 +1659,7 @@ private fun TabletSettingsScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .settingsSkyBackground(tokens.colors.background, tokens.colors.accent),
+            .panelBackground(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val contextPanelWidth = if (showContextPanel) DesktopSettingsContextPanelWidth else 0.dp
