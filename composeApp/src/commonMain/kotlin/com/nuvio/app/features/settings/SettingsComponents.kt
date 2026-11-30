@@ -1625,12 +1625,13 @@ internal fun SettingsGlassButton(
     enabled: Boolean = true,
     accent: Boolean = false,
     loading: Boolean = false,
+    fillControlWidth: Boolean = true,
 ) {
     val tokens = MaterialTheme.nuvio
     val shape = SettingsSectionGlassShape
     Box(
         modifier = modifier
-            .width(DesktopControlWidth)
+            .then(if (fillControlWidth) Modifier.width(DesktopControlWidth) else Modifier)
             .heightIn(min = SettingsGlassButtonHeight)
             .alpha(if (enabled) NuvioTokens.Opacity.visible else tokens.opacity.medium)
             .ditheredBackground(SettingsSectionGlassFill, shape)

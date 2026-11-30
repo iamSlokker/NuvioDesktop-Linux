@@ -5,7 +5,7 @@ import com.nuvio.app.core.ui.requestFocusLogged
 import com.nuvio.app.core.ui.smoothBorder
 import com.nuvio.app.core.ui.NuvioGlass
 import com.nuvio.app.core.ui.ditheredBackground
-import com.nuvio.app.features.settings.settingsSkyBackground
+import com.nuvio.app.features.settings.panelBackground
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -359,7 +359,7 @@ fun IptvScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .settingsSkyBackground(waitTokens.colors.background, waitTokens.colors.accent),
+                .panelBackground(),
             contentAlignment = Alignment.Center,
         ) {
             Text("Loading Live TV…", style = MaterialTheme.typography.titleMedium, color = waitTokens.colors.textMuted)
@@ -829,8 +829,8 @@ fun IptvScreen(
     Row(
         modifier = modifier
             .fillMaxSize()
-            // The settings sky and glass, so Live TV reads as part of the same app as Settings.
-            .settingsSkyBackground(tokens.colors.background, tokens.colors.accent)
+            // The same page background as Settings, so Live TV reads as part of the same app.
+            .panelBackground()
             // Focus router fallback (KeyLayers): an arrow or OK that went to no one puts focus back here.
             .keyLayer("Live TV") { screenFocus.requestFocusLogged() }
             .focusRequester(screenFocus)
