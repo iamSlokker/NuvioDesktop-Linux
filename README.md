@@ -8,11 +8,14 @@
 
   <p>
     Nuvio HTPC (Home Theatre PC) is a feature rich Windows media client for either desk or couch.
-    <br>To see it in action, click the image for a showcase video.<br/>
   </p> 
 </div>
 
-[![Nuvio TV Mode Demo](https://img.youtube.com/vi/txiM8_y2aD8/maxresdefault.jpg)](https://youtu.be/txiM8_y2aD8)
+[![Nuvio HTPC Showcase](assets/showcase.webp)](https://www.youtube.com/watch?v=KusiujkkP0Y)
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=KusiujkkP0Y">▶ Watch the full video showcase on YouTube</a>
+</p>
 
 This fork is unaffiliated with the Nuvio team. If you're a Linux user check out [Slokker's Linux Fork.](https://github.com/iamSlokker/NuvioDesktop-Linux) It supports appimage, flatpack or debian. It's based on the nightly releases of this project.
 
@@ -52,7 +55,11 @@ redistribution remains blocked by the documented source/rights/availability revi
 
 * A large amount of time has been spent on optimization, it has alot of features yet starts quickly and keeps RAM usage in check. It's also very easy to hide features you don't use, to avoid them taking up visual space.
 
-* Calendar support for Nuvio Sync, SIMKL, Trakt and Mdblist.
+* Calendar support for Nuvio Sync, SIMKL, Trakt and Mdblist, and a History row in the Library built from the same watch history.
+
+* Fusion badge packs for streams and the player, including Kingsize's V2 packs with any addon, not only AIOStreams.
+
+* Translated into 20 languages, with optional browsing sound effects (official or your own files).
 
 * Support for self-hosted Floppy.
 
@@ -74,8 +81,8 @@ HTPC is distributed as a zip file, there's no installer however it has seemless 
 
 Choose one of these two:
 
-1. [Main](https://github.com/UmbraProjects/NuvioDesktop/releases/latest) - new releases 1-2x per month, all of the changes on nightly within that period in a polished state. 
-2. [Nightly](https://github.com/UmbraProjects/NuvioDesktop/releases/tag/Nightly) - releases every 1-3 days, UI might be lacking polish, new features might not be completely finished. If you want to watch the development in "real time", submit bug reports and get new features ASAP this is for you.
+1. [Main](https://github.com/UmbraProjects/Nuvio-HTPC/releases/latest) - new releases 1-2x per month, all of the changes on nightly within that period in a polished state. 
+2. [Nightly](https://github.com/UmbraProjects/Nuvio-HTPC/releases/tag/Nightly) - releases every 1-3 days, UI might be lacking polish, new features might not be completely finished. If you want to watch the development in "real time", submit bug reports and get new features ASAP this is for you.
 
 After choosing your version, scroll to the bottom and click nuvio.zip. Once downloaded, extract it wherever you'd like and run nuvio.exe to start HTPC.
 

@@ -237,6 +237,20 @@ internal fun LazyListScope.homescreenSettingsContent(
                             ),
                             onCheckedChange = HomeCatalogSettingsRepository::setHeroAmbientBackgroundEnabled,
                         )
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsSwitchRow(
+                            title = stringResource(Res.string.settings_home_tv_full_backdrop),
+                            description = stringResource(
+                                Res.string.settings_home_adaptive_full_backdrop_description,
+                            ),
+                            checked = homeSettings.adaptiveFullBackdropEnabled,
+                            enabled = heroEnabled,
+                            isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(
+                                SettingsScrollAnchor.searchKey("home-adaptive-full-backdrop"),
+                            ),
+                            onCheckedChange = HomeCatalogSettingsRepository::setAdaptiveFullBackdropEnabled,
+                        )
                     }
                     val crossfadeOffLabel = stringResource(Res.string.settings_hero_backdrop_crossfade_off)
                     SettingsGroupDivider(isTablet = isTablet)
@@ -300,6 +314,27 @@ internal fun LazyListScope.homescreenSettingsContent(
                                 SettingsScrollAnchor.searchKey("home-tv-ambient-background"),
                             ),
                             onCheckedChange = HomeCatalogSettingsRepository::setTvAmbientBackgroundEnabled,
+                        )
+                        SettingsGroupDivider(isTablet = isTablet)
+                        // Landscape cards only: two portrait rows would leave the hero no room.
+                        val landscapeCards = com.nuvio.app.core.ui.PosterCardStyleRepository.uiState
+                            .collectAsStateWithLifecycle().value.catalogLandscapeModeEnabled
+                        SettingsSwitchRow(
+                            title = stringResource(Res.string.settings_home_tv_two_rows),
+                            description = stringResource(
+                                if (landscapeCards) {
+                                    Res.string.settings_home_tv_two_rows_description
+                                } else {
+                                    Res.string.settings_home_tv_two_rows_needs_landscape
+                                },
+                            ),
+                            checked = homeSettings.tvTwoRowsEnabled,
+                            enabled = landscapeCards,
+                            isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(
+                                SettingsScrollAnchor.searchKey("home-tv-two-rows"),
+                            ),
+                            onCheckedChange = HomeCatalogSettingsRepository::setTvTwoRowsEnabled,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
                         SettingsSwitchRow(

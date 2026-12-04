@@ -370,6 +370,13 @@ fun HomeHeroSection(
      */
     ambientBackground: Boolean = false,
     ambientUnderlay: (@Composable () -> Unit)? = null,
+    /**
+     * Adaptive's full backdrop, given as the colour its fades end on (read at draw time, so an
+     * animated colour only redraws). The hero keeps its framed picture but is see-through around
+     * it: no background or corner vignette, the left fade ends on this shade, and the lower part
+     * dissolves into the blurred wash the screen draws behind the rows.
+     */
+    fullBackdropShade: (() -> Color)? = null,
     heroEnabled: Boolean = true,
     heroInfoLines: Int = 2,
     heroInfoPriority: String = "wins,gg_wins,festival,pic_noms,gg_noms,emmy_noms,studio,director,trending,cult,foreign,new_release,metacritic,true_story,stinger,short_film,mini_series,binge_ready,release_status",
@@ -719,6 +726,7 @@ fun HomeHeroSection(
                     pagesKeyed = focusedItem == null,
                     ambientBackground = ambientBackground,
                     ambientUnderlay = ambientUnderlay,
+                    fullBackdropShade = fullBackdropShade,
                     viewportHeight = viewportHeight,
                     heroEnabled = heroEnabled,
                     heroInfoLines = heroInfoLines,
@@ -1479,6 +1487,7 @@ private fun DesktopHomeHeroFrame(
     pagesKeyed: Boolean = pagedHero,
     ambientBackground: Boolean = false,
     ambientUnderlay: (@Composable () -> Unit)? = null,
+    fullBackdropShade: (() -> Color)? = null,
     viewportHeight: Dp? = null,
     heroEnabled: Boolean,
     heroInfoLines: Int,
@@ -1506,6 +1515,7 @@ private fun DesktopHomeHeroFrame(
     // ambient wash the rows sit on, so the two meet without an edge. TV Mode only passes this when
     // its own ambient toggle is on.
     val ambientFade = ambientBackground
+    val heroFullBackdrop = fullBackdropShade != null
 
     val playerSettings by PlayerSettingsRepository.uiState.collectAsState()
     // TV-mode hero trailer (desktop only; mirrors Nuvio TV). The feature applies to the
@@ -1787,7 +1797,9 @@ private fun DesktopHomeHeroFrame(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (ambientFade) Modifier.clipToBounds() else Modifier.background(backgroundColor)),
+            .then(
+                if (ambientFade || heroFullBackdrop) Modifier.clipToBounds() else Modifier.background(backgroundColor),
+            ),
     ) {
         if (ambientFade && ambientUnderlay != null && viewportHeight != null) {
             // The screen's wash at full viewport height from the hero's top edge (the screen's
@@ -1811,7 +1823,13 @@ private fun DesktopHomeHeroFrame(
             modifier = Modifier
                 .matchParentSize()
                 .then(
-                    if (ambientFade) {
+                    if (heroFullBackdrop) {
+                        // Later than ambient's: the picture holds through the hero's text and
+                        // dissolves into the wash just above the rows.
+                        Modifier
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .heroAmbientDissolve(start = HERO_FULL_BACKDROP_DISSOLVE_START)
+                    } else if (ambientFade) {
                         // Own layer, so the dissolve cuts the hero rather than what is under it.
                         Modifier
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -1832,6 +1850,19 @@ private fun DesktopHomeHeroFrame(
             if (ambientFade) {
                 // The hero's own background, inside the layer so it dissolves with the artwork.
                 Box(modifier = Modifier.matchParentSize().background(backgroundColor))
+            } else if (fullBackdropShade != null && !immersiveMode) {
+                // The strip left of the artwork, in the shade its left fade ends on, so the text
+                // column sits on one dark colour that dissolves with the picture.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawBehind {
+                            drawRect(
+                                color = fullBackdropShade(),
+                                size = size.copy(width = size.width * (1f - HERO_BACKDROP_WIDTH_FRACTION) + 1f),
+                            )
+                        },
+                )
             }
             Box(
                 modifier = Modifier
@@ -1853,14 +1884,14 @@ private fun DesktopHomeHeroFrame(
                     // fades the picture out to solid black before the bottom of its own box, which is
                     // precisely the band full backdrop exists to remove.
                     .heroBackdropFadeMask(
-                        backgroundColor = backgroundColor,
+                        backgroundColor = fullBackdropShade ?: { backgroundColor },
                         fullWidth = immersiveFullBackdropActive,
                         longFade = !immersiveMode,
                     )
                     .then(
                         // Basic and Adaptive take TV Mode's vignette as well: without it the text
                         // column's right half sits on artwork at near full brightness.
-                        if (!immersiveFullBackdropActive) {
+                        if (!immersiveFullBackdropActive && !heroFullBackdrop) {
                             // Ambient drops the vignette's bottom band: darkening there before the
                             // dissolve would leave a dark stripe between the artwork and the wash.
                             Modifier.immersiveHeroExtraMask(backgroundColor, bottomBand = !ambientFade)
@@ -1929,7 +1960,7 @@ private fun DesktopHomeHeroFrame(
             }
 
             // Ambient's dissolve takes the place of the bottom fade.
-            if (!ambientFade) Box(
+            if (!ambientFade && !heroFullBackdrop) Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (immersiveMode) layout.heroHeight * 0.52f else layout.bottomFadeHeight)
@@ -2204,7 +2235,12 @@ private fun DesktopHomeHeroFrame(
                     placement = heroBadgePlacement,
                     immersiveMode = immersiveMode,
                     heroHeight = layout.heroHeight,
-                    immersiveBackdropHeight = immersiveBackdropHeight,
+                    // fork:tv-two-rows - at the shelf's edge, not the backdrop's portrait minimum: with
+                    // Two rows the shelf rises past that minimum and the badges landed in the first row.
+                    immersiveBackdropHeight = minOf(
+                        immersiveBackdropHeight,
+                        layout.heroHeight - immersiveContentBottomPadding + IMMERSIVE_HERO_LANDSCAPE_SHELF_OVERLAP,
+                    ),
                 ).graphicsLayer { alpha = 1f - heroFrost },
                 contentAlignment = heroBadgePlacement.heroDiscoveryMedalAlignment(),
             ) {
@@ -2259,7 +2295,7 @@ private fun DesktopHomeHeroFrame(
  * it readable. See [immersiveHeroSideScrimStops].
  */
 private fun Modifier.heroBackdropFadeMask(
-    backgroundColor: Color,
+    backgroundColor: () -> Color,
     fullWidth: Boolean = false,
     /**
      * Basic and Adaptive: an eased ramp that runs further into the artwork, so the whole metadata
@@ -2270,6 +2306,7 @@ private fun Modifier.heroBackdropFadeMask(
 ): Modifier =
     drawWithContent {
         drawContent()
+        val backgroundColor = backgroundColor()
         drawRect(
             brush = Brush.horizontalGradient(
                 colorStops = if (fullWidth) {
@@ -2331,6 +2368,8 @@ private fun Modifier.immersiveHeroExtraMask(
 private fun Modifier.heroAmbientDissolve(
     /** Fraction of the height where the hero is fully gone; the ramp is scaled to end there. */
     endFraction: Float = 1f,
+    /** Fraction of the height where the dissolve begins. */
+    start: Float = HERO_AMBIENT_DISSOLVE_START,
 ): Modifier =
     drawWithContent {
         drawContent()
@@ -2338,10 +2377,10 @@ private fun Modifier.heroAmbientDissolve(
             brush = Brush.verticalGradient(
                 colorStops = arrayOf(
                     0f to Color.Transparent,
-                    HERO_AMBIENT_DISSOLVE_START * endFraction to Color.Transparent,
-                    0.64f * endFraction to Color.Black.copy(alpha = 0.12f),
-                    0.78f * endFraction to Color.Black.copy(alpha = 0.45f),
-                    0.9f * endFraction to Color.Black.copy(alpha = 0.82f),
+                    start * endFraction to Color.Transparent,
+                    dissolveAt(start, 0.28f) * endFraction to Color.Black.copy(alpha = 0.12f),
+                    dissolveAt(start, 0.56f) * endFraction to Color.Black.copy(alpha = 0.45f),
+                    dissolveAt(start, 0.8f) * endFraction to Color.Black.copy(alpha = 0.82f),
                     endFraction to Color.Black,
                     1f to Color.Black,
                 ),
@@ -2350,8 +2389,17 @@ private fun Modifier.heroAmbientDissolve(
         )
     }
 
+/**
+ * Where along a dissolve that starts at [start] and ends at 1 the point [t] (0..1) of the way lies.
+ * Ambient's start of 0.5 gives its original stops, 0.64, 0.78 and 0.9.
+ */
+private fun dissolveAt(start: Float, t: Float): Float = start + (1f - start) * t
+
 /** Fraction of the hero's height where the ambient dissolve begins. */
 private const val HERO_AMBIENT_DISSOLVE_START = 0.5f
+
+/** Adaptive full backdrop's dissolve begins lower, below the hero's text. */
+private const val HERO_FULL_BACKDROP_DISSOLVE_START = 0.6f
 
 internal fun immersiveHeroContentHeight(heroHeight: Dp): Dp =
     (heroHeight * 0.38f).coerceIn(
@@ -2705,6 +2753,16 @@ private fun DesktopHeroContentBlock(
                 item = item,
                 maxCount = 3,
             )
+            // Read before the logo: a stacked logo is centred over the genre line (fork:logo-weight).
+            val ageRating = item.ageRating?.trim()?.takeIf { it.isNotBlank() }
+            val genreParts = desktopHeroGenreParts(
+                item = item,
+                showExtendedMetadata = showExtendedMetadata,
+                showReleaseMetadata = showReleaseMetadata && !qualityBadgesEnabled,
+                includeAgeRating = false,
+            )
+            val genreRowShown = !item.heroMetadataPending && (genreParts.isNotEmpty() || ageRating != null)
+            var genreRowWidthPx by remember(item.type, item.id) { mutableIntStateOf(0) }
             val logoSlotModifier = if (immersiveBudget != null) {
                 // The weight hands the slot whatever the fixed rows leave; heightIn caps that at the
                 // natural slot height, and fillMaxHeight takes all of the capped room — without it
@@ -2782,6 +2840,15 @@ private fun DesktopHeroContentBlock(
                 // would drift with it. The margins are trimmed first (rememberHeroLogoModel), or
                 // a logo's baked-in padding would decide its position instead.
                 val logoAlignment = if (immersiveBudget != null) Alignment.BottomStart else Alignment.CenterStart
+                // fork:logo-weight - a stacked, near-square logo (Night of the Living Dead) is a narrow block at
+                // the left beside the wide one-line logos, so it is centred over the genre line (stackedHeroLogoBox).
+                // It keeps to the slot: growing past it ran into TV Mode's cast panel and off the top in Adaptive. Its shape is only known once loaded, so it is
+                // not drawn until then (nor, while the genre line is coming, before that line's width is known),
+                // and the shape is remembered by URL so the same title shows at once next time.
+                var logoAspect by remember(logoUrl) { mutableStateOf(HeroLogoAspects.get(logoUrl) ?: 0f) }
+                val stackedLogo = logoAspect > 0f && logoAspect < HERO_STACKED_LOGO_ASPECT
+                val logoWidthFraction = desktopHeroLogoWidthFraction(layout)
+                val logoBottomAligned = immersiveBudget != null
                 Box(
                     modifier = logoSlotModifier,
                     contentAlignment = logoAlignment,
@@ -2790,11 +2857,40 @@ private fun DesktopHeroContentBlock(
                         model = rememberHeroLogoModel(logoUrl),
                         contentDescription = item.name,
                         modifier = Modifier
-                            .fillMaxWidth(desktopHeroLogoWidthFraction(layout))
-                            .fillMaxHeight(),
+                            .graphicsLayer {
+                                alpha = if (logoAspect > 0f && (!stackedLogo || !genreRowShown || genreRowWidthPx > 0)) 1f else 0f
+                            }
+                            .then(
+                                if (stackedLogo) {
+                                    Modifier.layout { measurable, constraints ->
+                                        val box = stackedHeroLogoBox(
+                                            aspectRatio = logoAspect,
+                                            maxLogoWidth = constraints.maxWidth * logoWidthFraction,
+                                            slotHeight = constraints.maxHeight.toFloat(),
+                                            centreWidth = genreRowWidthPx.toFloat(),
+                                            bottomAligned = logoBottomAligned,
+                                        )
+                                        val placeable = measurable.measure(
+                                            Constraints.fixed(box.width.roundToInt().coerceAtLeast(1), box.height.roundToInt().coerceAtLeast(1)),
+                                        )
+                                        layout(constraints.maxWidth, constraints.maxHeight) {
+                                            placeable.place(box.x.roundToInt(), box.y.roundToInt())
+                                        }
+                                    }
+                                } else {
+                                    Modifier.fillMaxWidth(logoWidthFraction).fillMaxHeight()
+                                },
+                            ),
                         alignment = logoAlignment,
                         contentScale = ContentScale.Fit,
                         clipToBounds = false,
+                        onSuccess = { state ->
+                            val size = state.painter.intrinsicSize
+                            if (size.width > 0f && size.height > 0f) {
+                                logoAspect = size.width / size.height
+                                HeroLogoAspects.put(logoUrl, logoAspect)
+                            }
+                        },
                         onError = { state ->
                             heroImageLog.w(state.result.throwable) {
                                 "Hero logo failed; showing title: ${logoUrl.safeImageUrlForLog()}"
@@ -2864,16 +2960,10 @@ private fun DesktopHeroContentBlock(
             // overran the line on titles with three genres, a long release string and a quality set
             // beside them. With the badges off there is nothing to make room for, so the year and
             // runtime stay on the genre line and the footer disappears entirely.
-            val ageRating = item.ageRating?.trim()?.takeIf { it.isNotBlank() }
-            val genreParts = desktopHeroGenreParts(
-                item = item,
-                showExtendedMetadata = showExtendedMetadata,
-                showReleaseMetadata = showReleaseMetadata && !qualityBadgesEnabled,
-                includeAgeRating = false,
-            )
-            if (!item.heroMetadataPending && (genreParts.isNotEmpty() || ageRating != null)) {
+            if (genreRowShown) {
                 Spacer(modifier = Modifier.height(14.dp * sizeScale))
                 Row(
+                    modifier = Modifier.onSizeChanged { genreRowWidthPx = it.width },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -3748,6 +3838,51 @@ internal fun desktopHeroLogoWidthFraction(layout: HomeHeroLayout): Float {
     // most of the growth, and a full-rate width bump would run a wide logo off the content column.
     val scaled = base * (1f + (layout.heroHeightScale - 1f) * 0.6f)
     return scaled.coerceIn(0.4f, 0.95f)
+}
+
+/** fork:logo-weight - where a stacked logo is drawn in its slot, in px. */
+internal data class HeroLogoBox(val x: Float, val y: Float, val width: Float, val height: Float)
+
+/** Logos narrower than this (width / height, trimmed) are "stacked" and get [stackedHeroLogoBox]. */
+internal const val HERO_STACKED_LOGO_ASPECT = 2f
+
+/**
+ * fork:logo-weight - a stacked logo of [aspectRatio] fitted to a slot [slotHeight] tall whose logos may be
+ * [maxLogoWidth] wide, centred over the first [centreWidth] px (the genre line), or at the start when that
+ * is unknown (0) or narrower than the logo. On the slot's bottom in TV Mode ([bottomAligned]), else centred
+ * in it, as the other logos are.
+ */
+internal fun stackedHeroLogoBox(
+    aspectRatio: Float,
+    maxLogoWidth: Float,
+    slotHeight: Float,
+    centreWidth: Float,
+    bottomAligned: Boolean,
+): HeroLogoBox {
+    var height = slotHeight
+    var width = height * aspectRatio
+    if (width > maxLogoWidth && maxLogoWidth > 0f) {
+        width = maxLogoWidth
+        height = width / aspectRatio
+    }
+    val x = if (centreWidth > width) (centreWidth - width) / 2f else 0f
+    val y = if (bottomAligned) slotHeight - height else (slotHeight - height) / 2f
+    return HeroLogoBox(x, y, width, height)
+}
+
+/** fork:logo-weight - logo shapes by URL, so a title seen before is laid out right on its first frame. */
+internal object HeroLogoAspects {
+    private const val MAX = 512
+    private val aspects = LinkedHashMap<String, Float>()
+
+    fun get(url: String): Float? = synchronized(aspects) { aspects[url] }
+
+    fun put(url: String, aspect: Float) {
+        synchronized(aspects) {
+            aspects[url] = aspect
+            if (aspects.size > MAX) aspects.remove(aspects.keys.first())
+        }
+    }
 }
 
 internal fun desktopHeroLogoSlotHeight(layout: HomeHeroLayout): Dp {
