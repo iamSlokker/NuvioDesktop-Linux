@@ -388,6 +388,7 @@ fun YouTubeTabScreen(
                     title = youTubeDisplayTitle(video),
                     refusal = YouTubeUnplayable.refusal(video.videoId),
                     paused = com.nuvio.app.features.music.MusicRateLimit.isBlocked(),
+                    signedIn = YouTubeMusicAuth.isSignedIn,
                 )
                 openErrorVideoId = video.videoId.takeIf { YouTubeUnplayable.refusal(it)?.ageGated == true }
                 return@launch
