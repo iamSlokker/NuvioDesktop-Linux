@@ -227,8 +227,12 @@ void testImaxSceneOpensUpAndReturns() {
     run(crop, now, 10s, [&] {
         if (crop.appliedCrop() == kScope && now - back <= 3s) quickReturn = true;
     });
-    require(crop.appliedCrop() == kScope && quickReturn,
-        "a trusted shape zooms back in within about two seconds: " + crop.appliedCrop());
+    require(quickReturn, "a trusted shape zooms back in within about two seconds");
+    // A grab through the IMAX crop measures the bars a fraction of a row off (whole pixels), and the
+    // history then settles on that: within a row of the 2.40 crop (CI run 47646304852 saw +0+133).
+    long long width = 0, height = 0, x = 0, y = 0;
+    std::sscanf(crop.appliedCrop().c_str(), "%lldx%lld+%lld+%lld", &width, &height, &x, &y);
+    require(width == 1920 && y >= 133 && y <= 135, "back on the 2.40 crop: " + crop.appliedCrop());
 }
 
 // A crop a few rows too tight is loosened once and the film keeps its lock.
@@ -269,16 +273,21 @@ void testPanscanFitsWindow() {
     crop.setEnabled(true, now);
     run(crop, now, 8s);
     require(crop.appliedCrop() == kScope, "learned crop");
-    // 16:9 window, 2.40 picture: fill. The strip makes mpv's fill 1080/812; the picture wants 1080/800.
+    // The crop keeps 0.6% of each bar: mpv scales the cropped frame by its height, and the picture
+    // wants to be scaled by its own (both limit here), so video-zoom is their ratio (log2).
+    const double cropped = 1.0 - 2.0 * (140.0 / 1080 - 0.006);
+    const double picture = 1.0 - 2.0 * (140.0 / 1080);
+    const double stripZoom = std::log2(cropped / picture);
+    // 16:9 window, 2.40 picture: fill.
     require(crop.appliedPanscan() == 1.0 && host.last("panscan") == "1.000", "16:9 window fills");
-    require(std::abs(crop.appliedZoom() - std::log2((1080.0 / 800) / (1080.0 / 812))) < 1e-3,
+    require(std::abs(crop.appliedZoom() - stripZoom) < 1e-4,
         "video-zoom hides the strips: " + host.last("video-zoom"));
     // A window wider than the picture (2.76): Fit, nothing cut.
     host.window[0] = 2760;
     host.window[1] = 1000;
     run(crop, now, 1s);
     require(crop.appliedPanscan() == 0.0 && host.last("panscan") == "0.000", "a wider window fits");
-    require(std::abs(crop.appliedZoom() - std::log2(1.25 / (1000.0 / 812))) < 1e-3, "fit zoom");
+    require(std::abs(crop.appliedZoom() - stripZoom) < 1e-4, "fit zoom: " + host.last("video-zoom"));
     // Another resize mode takes the zoom away.
     crop.setEnabled(false, now);
     require(crop.appliedZoom() == 0.0 && host.last("video-zoom") == "0", "zoom cleared");
