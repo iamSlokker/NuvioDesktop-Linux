@@ -341,7 +341,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         if (!p2pRebuffering) return@LaunchedEffect
         val startedAt = playbackSnapshot.positionMs
         val bufferedAheadMs = (playbackSnapshot.bufferedPositionMs - playbackSnapshot.positionMs).coerceAtLeast(0L)
-        val engine = p2pStreamingState as? P2pStreamingState.Streaming
+        val engine = P2pStreamingEngine.state.value as? P2pStreamingState.Streaming
         P2pRebufferLog.i {
             "P2P rebuffer begin: position=${startedAt / 1000}s bufferedAhead=${bufferedAheadMs}ms " +
                 "engine=${engine?.let { "peers=${it.peers} seeds=${it.seeds} downBps=${it.downloadSpeed} " +
