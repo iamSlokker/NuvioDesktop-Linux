@@ -44,6 +44,7 @@ import com.nuvio.app.features.details.playbackSeasonNumber
 import com.nuvio.app.features.details.resolveSeriesEpisodePosition
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
 import com.nuvio.app.features.p2p.P2pSettingsRepository
+import com.nuvio.app.features.p2p.P2pStreamingEngine
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.p2p.formatP2pMegabytes
 import com.nuvio.app.features.p2p.formatP2pSpeed
@@ -1204,7 +1205,7 @@ private fun PlayerScreenRuntime.presentUnrecoverablePlaybackError(
         playbackAttemptId,
         if (playerSettingsUiState.streamFailoverEnabled) "exit (failover did not apply)" else "exit (failover off)",
     )
-    val stalledPeers = if (activeTorrentInfoHash != null) torrentStallPeerCount(message, p2pStreamingState) else null
+    val stalledPeers = if (activeTorrentInfoHash != null) torrentStallPeerCount(message, P2pStreamingEngine.state.value) else null
     exitAfterPlaybackFailure(
         stalledPeers?.let { localizedString(Res.string.p2p_no_reachable_peers, it) } ?: message,
         playbackFailedToast,
