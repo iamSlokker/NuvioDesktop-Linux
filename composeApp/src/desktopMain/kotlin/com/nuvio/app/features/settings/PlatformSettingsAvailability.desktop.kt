@@ -38,6 +38,10 @@ internal actual val platformOffersSvp: Boolean
 internal actual val platformListsWindowsOnlyPlaybackRowsInSearch: Boolean
     get() = !isLinuxHost
 
+// The Linux bridge has no swTrailer* calls; the surface returns at once off Windows.
+internal actual val platformOffersHoverPreviewTrailer: Boolean
+    get() = !isLinuxHost
+
 // PreshowAudioKeepAlive returns straight away on Linux.
 internal actual val platformOffersAudioKeepAlive: Boolean
     get() = !isLinuxHost
