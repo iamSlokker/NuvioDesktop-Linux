@@ -10,6 +10,8 @@ import kotlin.concurrent.thread
  * Asked of Windows rather than AWT: AWT's window focus moves to "lost" whenever keyboard focus goes into the
  * trailer's own WebView2 HUD or mpv window (non-AWT children), so clicking a trailer's mute button would read as
  * leaving the app. [NativePlayerBridge.isForegroundProcess] counts any window of this process as in front.
+ * fork:linux - on Linux the bridge reads X11's _NET_ACTIVE_WINDOW and that window's _NET_WM_PID instead; under
+ * XWayland a native Wayland window in front counts as another application.
  *
  * A poll, as Windows has no foreground-change event short of a WinEvent hook: one cheap call every
  * [PollMillis]. Losing the foreground needs two polls in a row, because the foreground window is briefly
@@ -25,9 +27,6 @@ internal object DesktopForegroundWatcher {
     fun start() {
         if (started) return
         started = true
-        // fork:linux - the Linux bridge has no isForegroundProcess, so the poll would only log that and stop.
-        // Home trailers there still hold while the window is minimised or hidden to the tray, as in 1.50.
-        if (DesktopHostOs.current == DesktopHostOs.LINUX) return
         thread(isDaemon = true, name = "nuvio-foreground-watch", priority = Thread.MIN_PRIORITY) {
             var published = true
             var awayPolls = 0

@@ -38,8 +38,8 @@ internal expect val platformOffersSvp: Boolean
 internal expect val platformListsWindowsOnlyPlaybackRowsInSearch: Boolean
 
 /**
- * "Play trailer in hover preview": the card's software-rendered trailer (SoftwareTrailerPlayer) is only in the
- * Windows player bridge, and HomePosterHoverTrailerSurface.desktop.kt plays it on Windows alone.
+ * "Play trailer in hover preview": the card's software-rendered trailer (SoftwareTrailerPlayer) is in the Windows
+ * and Linux player bridges (fork:linux), and HomePosterHoverTrailerSurface.desktop.kt plays it on those two.
  */
 internal expect val platformOffersHoverPreviewTrailer: Boolean
 

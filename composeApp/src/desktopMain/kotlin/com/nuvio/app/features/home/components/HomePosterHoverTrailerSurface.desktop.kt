@@ -64,7 +64,9 @@ internal actual fun HomePosterHoverTrailerSurface(
     // Neither over a film playing on in the corner box nor under Showcase's own trailer.
     val browsePip by com.nuvio.app.features.player.PlayerBrowsePip.active.collectAsState()
     val showcase by com.nuvio.app.features.showcase.ShowcaseController.active.collectAsState()
-    if (DesktopHostOs.current != DesktopHostOs.WINDOWS || browsePip || showcase) return
+    // fork:linux - the Linux bridge has SoftwareTrailerPlayer too (libmpv's software render, no window); macOS has not.
+    val bridgeHasSoftwareTrailer = DesktopHostOs.current == DesktopHostOs.WINDOWS || DesktopHostOs.current == DesktopHostOs.LINUX
+    if (!bridgeHasSoftwareTrailer || browsePip || showcase) return
 
     val effectiveVolume = if (muted) 0 else volume.coerceIn(0, 100)
     // Music steps aside while this trailer is audible, and comes back after.

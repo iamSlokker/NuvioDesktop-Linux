@@ -38,9 +38,10 @@ internal actual val platformOffersSvp: Boolean
 internal actual val platformListsWindowsOnlyPlaybackRowsInSearch: Boolean
     get() = !isLinuxHost
 
-// The Linux bridge has no swTrailer* calls; the surface returns at once off Windows.
+// fork:linux - the Linux bridge has the swTrailer* calls (SoftwareTrailerPlayer) as Windows' does, so the hover card
+// trailer plays there too. Kept as a switch point for a platform without them.
 internal actual val platformOffersHoverPreviewTrailer: Boolean
-    get() = !isLinuxHost
+    get() = true
 
 // PreshowAudioKeepAlive returns straight away on Linux.
 internal actual val platformOffersAudioKeepAlive: Boolean
