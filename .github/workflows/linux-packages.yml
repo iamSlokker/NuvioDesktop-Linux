@@ -134,7 +134,17 @@ jobs:
         shell: bash
         run: |
           unset DISPLAY WAYLAND_DISPLAY NUVIO_RUN_LIVE_DISPLAY_TESTS
-          tools/linux/media-runtime/build.sh --jobs 2
+          # snapshot.ubuntu.com fails intermittently (502/503) while building the media
+          # builder image. build.sh keeps verified downloads and cached image layers, so
+          # a retry repeats only what failed. Any other failure stops at once.
+          set -o pipefail
+          for delay in 60 180 300 600 900 0; do
+            tools/linux/media-runtime/build.sh --jobs 2 2>&1 | tee "$RUNNER_TEMP/media-build.log" && exit 0
+            grep -qE 'Failed to fetch https://snapshot\.ubuntu\.com/' "$RUNNER_TEMP/media-build.log" || exit 1
+            (( delay )) || exit 1
+            echo "::warning::Ubuntu snapshot unavailable; retrying the media build in ${delay}s"
+            sleep "$delay"
+          done
       - name: Build canonical Compose image and DEB
         id: native
         continue-on-error: true # Preserve independent Flatpak evidence on a format failure.
