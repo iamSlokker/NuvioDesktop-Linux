@@ -68,7 +68,7 @@ class FlatpakNativeInventoryTest(unittest.TestCase):
         shutil.copytree(staging, self.exported, symlinks=True)
         self.cat_paths = []
         # What build-export makes of the packaged desktop entry (Exec rewritten, MimeType kept).
-        self.exported_desktop = (pathlib.Path(verify.__file__).parent / 'com.nuvio.media.desktop.desktop').read_text().replace(
+        self.exported_desktop = (pathlib.Path(verify.__file__).parent / 'io.github.iamslokker.NuvioDesktop.desktop').read_text().replace(
             'Exec=nuvio-desktop %u', 'Exec=/usr/bin/flatpak run --branch=nightly --arch=x86_64 '
             '--command=nuvio-desktop --file-forwarding com.example.NuvioFixture @@u %u @@').encode()
 

@@ -40,8 +40,8 @@ class NativeArtworkGateTest(unittest.TestCase):
         self.info = {'git_commit': 'a' * 40, 'version': 'fixture',
                      'graalvm_release': native_evidence.release_fields(root / 'graalvm')}
         for name in ['bin/nuvio', 'bin/nuvio-desktop', 'lib/native/libplayer_bridge.so', 'lib/native/libquickjs.so',
-                     'lib/native/libmpv.so.2', 'share/applications/com.nuvio.media.desktop.desktop',
-                     'share/icons/hicolor/512x512/apps/com.nuvio.media.desktop.png',
+                     'lib/native/libmpv.so.2', 'share/applications/io.github.iamslokker.NuvioDesktop.desktop',
+                     'share/icons/hicolor/512x512/apps/io.github.iamslokker.NuvioDesktop.png',
                      'share/licenses/Nuvio/COPYING', 'share/licenses/quickjs-kt/LICENSE',
                      'share/licenses/mpv/LICENSE.GPL', verify.TORRSERVER, 'share/licenses/TorrServer/LICENSE',
                      'share/licenses/TorrServer/NOTICE.txt', 'lib/native/libnuvio_engine.so',
@@ -53,8 +53,8 @@ class NativeArtworkGateTest(unittest.TestCase):
             path.write_bytes(b'fixture, not a native binary')
             if name.startswith('bin/') or name in (verify.TORRSERVER, verify.USENET_ENGINE):
                 path.chmod(0o755)
-        shutil.copyfile(Path(verify.__file__).parent / 'com.nuvio.media.desktop.desktop',
-                        image / 'share/applications/com.nuvio.media.desktop.desktop')
+        shutil.copyfile(Path(verify.__file__).parent / 'io.github.iamslokker.NuvioDesktop.desktop',
+                        image / 'share/applications/io.github.iamslokker.NuvioDesktop.desktop')
         (image / 'release-info.json').write_text(json.dumps(self.info))
         notice_contract.stage_notices(image)
         (image / 'lib/app').mkdir(parents=True, exist_ok=True)

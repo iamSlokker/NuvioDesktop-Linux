@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE))
 import flatpak
 import verify
 
-ENTRY = HERE / 'com.nuvio.media.desktop.desktop'
+ENTRY = HERE / 'io.github.iamslokker.NuvioDesktop.desktop'
 LINK = 'nuvio://party/ABC234'
 
 
@@ -38,7 +38,7 @@ class DesktopEntryTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     verify.check_desktop_entry(broken, 'fixture')
         flatpak_exec = text.replace('Exec=nuvio-desktop %u', 'Exec=/usr/bin/flatpak run --branch=stable --arch=x86_64 '
-                                    '--command=nuvio-desktop --file-forwarding com.nuvio.media.desktop @@u %u @@')
+                                    '--command=nuvio-desktop --file-forwarding io.github.iamslokker.NuvioDesktop @@u %u @@')
         self.assertIn('@@u %u @@', verify.check_desktop_entry(flatpak_exec, 'fixture')['exec'])
 
     def run_launcher(self, launcher, image):

@@ -77,7 +77,7 @@ created the key and enabled Pages. Install or add it with the
 or a software center updates in place. Only the signed release bundle, never a CI
 bundle, links to that repository. Existing bundle installs never update: run
 `flatpak remote-add --user --if-not-exists nuvio https://iamslokker.github.io/NuvioDesktop-Linux/flatpak/nuvio.flatpakrepo`,
-then `flatpak install --user --reinstall nuvio com.nuvio.media.desktop//stable`
+then `flatpak install --user --reinstall nuvio io.github.iamslokker.NuvioDesktop//stable`
 (the profile in `~/.var/app` is kept). The repository serves only the current
 release, so roll back with a retained bundle. See the
 [packaging README](../tools/linux/packaging/README.md#self-hosted-flatpak-repository-owner-signed).

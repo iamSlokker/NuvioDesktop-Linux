@@ -28,7 +28,7 @@ from native_smoke import software_vulkan_device
 HERE = Path(__file__).resolve().parent
 # Inside a container the repository is not mounted, only this directory and that script's.
 SMOKE = Path(os.environ.get('NUVIO_FORMAT_SMOKE_SCRIPT') or HERE.parent.parent.parent / 'composeApp/scripts/linux-native-smoke.py')
-FLATPAK_APP = 'com.nuvio.media.desktop'
+FLATPAK_APP = 'io.github.iamslokker.NuvioDesktop'
 PROBE_NEEDS_DEVICE = 'linux playback'
 # Harness only (private X server and bus, gdbus for the MPRIS probe, lavapipe). Nothing here may
 # pull in what a package has to bring itself: check_clean() fails if it does for the AppImage.

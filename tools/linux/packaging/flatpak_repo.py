@@ -54,7 +54,45 @@ def load_config(path=DEFAULT_CONFIG, allow_local_url=False):
         raise ValueError('prune_depth must be a non-negative integer')
     config['app_id'] = CONFIG['application_id']
     config['ref'] = 'app/%s/%s/%s' % (config['app_id'], config['arch'], config['branch'])
+    # IDs this app was published under before. Each one's ref stays in the repository, marked
+    # end-of-life in favour of the current ref, so `flatpak update` moves those installs over.
+    renamed = config.get('renamed_from', [])
+    if not isinstance(renamed, list) or any(not isinstance(old, str) or not old or old == config['app_id']
+                                            for old in renamed):
+        raise ValueError('renamed_from must list earlier application IDs, not the current one')
+    config['renamed_from'] = renamed
     return config
+
+
+def old_ref(config, old_id):
+    return 'app/%s/%s/%s' % (old_id, config['arch'], config['branch'])
+
+
+def eol_rebase_target(repo, ref):
+    """The ref a commit hands its installs over to, or None."""
+    result = subprocess.run(['ostree', '--repo=' + str(repo), 'show', '--print-metadata-key=ostree.endoflife-rebase',
+                             ref], capture_output=True, text=True, env=child_env())
+    return result.stdout.strip().strip("'") if result.returncode == 0 else None
+
+
+def rebase_renamed_refs(repo, config, sign_args):
+    """Marks each earlier ID's ref end-of-life in favour of the current ref, once.
+
+    The new commit keeps the old content (build-commit-from copies it), so an install that cannot
+    follow the rebase (the update portal ignores it) still runs what it ran before.
+    """
+    rebased = []
+    for old_id in config['renamed_from']:
+        ref = old_ref(config, old_id)
+        if ref not in repo_refs(repo) or eol_rebase_target(repo, ref) == config['ref']:
+            continue
+        run('flatpak', 'build-commit-from', '--no-update-summary', *sign_args,
+            '--end-of-life-rebase=%s=%s' % (old_id, config['app_id']), '--timestamp=NOW',
+            '--src-ref=' + ref, repo, ref, env=signing_env())
+        if eol_rebase_target(repo, ref) != config['ref']:
+            raise ValueError('%s was not marked end-of-life in favour of %s' % (ref, config['ref']))
+        rebased.append(ref)
+    return rebased
 
 
 def load_public_key(path):
@@ -161,6 +199,25 @@ def ref_file(config, public_bytes, url=None):
              config['runtime_repo'], config['homepage'], config['comment'], key))
 
 
+def renamed_section(config):
+    if not config['renamed_from']:
+        return ''
+    e, remote, new = html.escape, config['remote_name'], config['app_id']
+    repo_url = config['site_url'] + remote + '.flatpakrepo'
+    rows = []
+    for old_id in config['renamed_from']:
+        rows.append(f'''<h2>Moving from {e(old_id)}</h2>
+<p>Earlier releases were published as <code>{e(old_id)}</code>, the ID the official Nuvio Desktop
+Flatpak also uses, so the two replaced each other. That ID is now end-of-life in favour of
+<code>{e(new)}</code>. Run <code>flatpak update</code> once and accept the replacement (GNOME Software
+and Discover offer it too); your profile moves to <code>~/.var/app/{e(new)}</code>.
+An install from an old downloaded bundle first needs the repository:</p>
+<pre>flatpak remote-add --user --if-not-exists {e(remote)} {e(repo_url)}
+flatpak install --user --reinstall {e(remote)} {e(old_id)}//{e(config['branch'])}</pre>
+''')
+    return ''.join(rows)
+
+
 def index_html(config, public, info, commit):
     e = html.escape
     site, remote = config['site_url'], config['remote_name']
@@ -197,7 +254,7 @@ The GNOME Platform runtime comes from Flathub.</p>
 Uninstall once (your profile in <code>~/.var/app/{e(config['app_id'])}</code> is kept), then install as above:</p>
 <pre>flatpak uninstall --user {e(config['app_id'])}
 flatpak install --user {e(ref_url)}</pre>
-<h2>Signing key</h2>
+{renamed_section(config)}<h2>Signing key</h2>
 <p>Commits and the repository summary are signed with
 <a href="{e(config['public_key'])}">this key</a>, fingerprint
 <code>{e(public['primary'])}</code>.</p>
@@ -218,6 +275,9 @@ def write_site(pages, config, public_bytes, public, info, commit):
     site = pages / config['site_dir']
     write_atomic(site / (config['remote_name'] + '.flatpakrepo'), repo_file(config, public_bytes))
     write_atomic(site / (config['app_id'] + '.flatpakref'), ref_file(config, public_bytes))
+    # Links to an earlier ID's .flatpakref keep working and install the current app.
+    for old_id in config['renamed_from']:
+        write_atomic(site / (old_id + '.flatpakref'), ref_file(config, public_bytes))
     write_atomic(site / config['public_key'], public_bytes)
     write_atomic(site / 'index.html', index_html(config, public, info, commit))
     write_atomic(site / 'release.json', json.dumps(dict(
@@ -265,7 +325,12 @@ def verify_repo(pages, config, public_bytes, commit, work):
     parsed.read_string((site / (config['remote_name'] + '.flatpakrepo')).read_text())
     ref_parsed = configparser.ConfigParser(interpolation=None)
     ref_parsed.read_string((site / (config['app_id'] + '.flatpakref')).read_text())
-    for section, expected in [(parsed['Flatpak Repo'], None), (ref_parsed['Flatpak Ref'], config['app_id'])]:
+    sections = [(parsed['Flatpak Repo'], None), (ref_parsed['Flatpak Ref'], config['app_id'])]
+    for old_id in config['renamed_from']:
+        old_parsed = configparser.ConfigParser(interpolation=None)
+        old_parsed.read_string((site / (old_id + '.flatpakref')).read_text())
+        sections.append((old_parsed['Flatpak Ref'], config['app_id']))
+    for section, expected in sections:
         if section['Url'] != config['repo_url'] or base64.b64decode(section['GPGKey']) != public_bytes:
             raise ValueError('Published repo/ref file URL or key differs from configuration')
         if expected and (section['Name'] != expected or section['Branch'] != config['branch']):
@@ -281,6 +346,16 @@ def verify_repo(pages, config, public_bytes, commit, work):
         remote = output('flatpak', 'remote-info', '--user', '--show-commit', 'nuvio-verify', config['ref'], env=env)
         if remote != commit:
             raise ValueError('Signed summary advertises %s, expected %s' % (remote, commit))
+        # What a client of an earlier ID sees: the signed summary hands its installs to this ref.
+        handed_over = []
+        for old_id in config['renamed_from']:
+            ref = old_ref(config, old_id)
+            if ref not in repo_refs(repo):
+                continue
+            seen = output('flatpak', 'remote-info', '--user', 'nuvio-verify', ref, env=env)
+            if 'End-of-life-rebase: ' + config['ref'] not in [line.strip() for line in seen.splitlines()]:
+                raise ValueError('The signed summary does not hand %s over to %s' % (ref, config['ref']))
+            handed_over.append(ref)
         # Pull with GPG verification of summary and commit; nothing is deployed or run.
         run('flatpak', 'install', '--user', '--noninteractive', '--no-deploy', '--no-related', '--no-deps',
             'nuvio-verify', config['ref'], env=env)
@@ -288,7 +363,8 @@ def verify_repo(pages, config, public_bytes, commit, work):
         local_ref.write_text(ref_file(config, public_bytes, local_url))
         run('flatpak', 'install', '--user', '--noninteractive', '--no-deploy', '--no-related', '--no-deps',
             '--from', local_ref, env=env)
-    return dict(remote_commit=remote, gpg_verified_pull=True, flatpakref_install_checked=True)
+    return dict(remote_commit=remote, gpg_verified_pull=True, flatpakref_install_checked=True,
+                end_of_life_rebased=handed_over)
 
 
 def build_signed_bundle(pages, config, public_path, destination):
@@ -367,6 +443,7 @@ def publish(args):
         run('ostree', '--repo=' + str(repo), 'pull-local', scratch, config['ref'])
         run('flatpak', 'build-sign', '--arch=' + config['arch'], *gpg_args(fingerprint, args.gpg_homedir),
             repo, config['app_id'], config['branch'], env=signing_env())
+        rebased = rebase_renamed_refs(repo, config, gpg_args(fingerprint, args.gpg_homedir))
         run('flatpak', 'build-update-repo', *gpg_args(fingerprint, args.gpg_homedir),
             '--title=' + config['title'], '--comment=' + config['comment'], '--homepage=' + config['homepage'],
             '--default-branch=' + config['branch'], '--generate-static-deltas', '--prune',
@@ -376,7 +453,7 @@ def publish(args):
         report = dict(ref=config['ref'], commit=header['commit'], version=info['version'],
                       version_code=info['version_code'], git_commit=info['git_commit'],
                       replaced_commit=current and current['commit'], key_fingerprint=public['primary'],
-                      repo_url=config['repo_url'], site_bytes=size,
+                      repo_url=config['repo_url'], site_bytes=size, newly_end_of_life=rebased,
                       repo_check=verify_repo(pages, config, public_bytes, header['commit'], work))
         if args.signed_bundle_out:
             destination = pathlib.Path(args.signed_bundle_out).resolve()

@@ -3,7 +3,7 @@ package com.nuvio.app.features.player.desktop
 import java.awt.Toolkit
 
 /** X11 WM_CLASS of every Nuvio window; also the desktop entry's `StartupWMClass`. */
-internal const val LinuxWindowClassName = "com.nuvio.media.desktop"
+internal const val LinuxWindowClassName = "io.github.iamslokker.NuvioDesktop"
 
 /**
  * Gives Nuvio's X11 windows a stable WM_CLASS. XToolkit names them after the bottom frame of

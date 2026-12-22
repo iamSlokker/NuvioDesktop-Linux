@@ -103,4 +103,4 @@ internal fun flatpakMigrationCommands(installation: String, appId: String): Stri
 
 internal const val FlatpakRemoteName = "nuvio"
 internal const val FlatpakRepoFile = "https://iamslokker.github.io/NuvioDesktop-Linux/flatpak/nuvio.flatpakrepo"
-internal const val FlatpakDefaultAppId = "com.nuvio.media.desktop"
+internal const val FlatpakDefaultAppId = "io.github.iamslokker.NuvioDesktop"

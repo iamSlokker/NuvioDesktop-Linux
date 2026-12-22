@@ -103,7 +103,7 @@ class LinuxAppUpdaterTest {
         // A stale or relative APPIMAGE is not an AppImage install.
         assertEquals(LinuxInstallFormat.Unknown, detect(mapOf("APPIMAGE" to root.resolve("gone.AppImage").toString())))
         assertEquals(LinuxInstallFormat.Unknown, detect(mapOf("APPIMAGE" to "Nuvio.AppImage")))
-        assertEquals(LinuxInstallFormat.Flatpak, detect(mapOf("FLATPAK_ID" to "com.nuvio.media.desktop")))
+        assertEquals(LinuxInstallFormat.Flatpak, detect(mapOf("FLATPAK_ID" to "io.github.iamslokker.NuvioDesktop")))
         assertEquals(LinuxInstallFormat.Flatpak, detect(emptyMap(), flatpakInfo = true))
         assertEquals(LinuxInstallFormat.Deb, detect(emptyMap(), "/opt/nuvio-desktop/bin/nuvio"))
         assertEquals(LinuxInstallFormat.Unknown, detect(emptyMap(), "/opt/nuvio-desktop-other/bin/nuvio"))
@@ -319,7 +319,7 @@ class LinuxAppUpdaterTest {
             val updater = LinuxUpdater(
                 environment(
                     LinuxInstallFormat.Flatpak,
-                    env = mapOf("FLATPAK_ID" to "com.nuvio.media.desktop"),
+                    env = mapOf("FLATPAK_ID" to "io.github.iamslokker.NuvioDesktop"),
                     flatpak = { FlatpakUpdateResult.NothingNewer },
                     flatpakInfo = info,
                 ),
@@ -335,10 +335,10 @@ class LinuxAppUpdaterTest {
         assertEquals(
             "flatpak remote-add --user --if-not-exists nuvio " +
                 "https://iamslokker.github.io/NuvioDesktop-Linux/flatpak/nuvio.flatpakrepo\n" +
-                "flatpak install --user --reinstall nuvio com.nuvio.media.desktop//stable",
-            commandsFor("[Instance]\napp-path=/home/u/.local/share/flatpak/app/com.nuvio.media.desktop/x86_64/stable/abc/files\n"),
+                "flatpak install --user --reinstall nuvio io.github.iamslokker.NuvioDesktop//stable",
+            commandsFor("[Instance]\napp-path=/home/u/.local/share/flatpak/app/io.github.iamslokker.NuvioDesktop/x86_64/stable/abc/files\n"),
         )
-        val system = commandsFor("[Instance]\napp-path=/var/lib/flatpak/app/com.nuvio.media.desktop/x86_64/stable/abc/files\n")
+        val system = commandsFor("[Instance]\napp-path=/var/lib/flatpak/app/io.github.iamslokker.NuvioDesktop/x86_64/stable/abc/files\n")
         assertTrue(system.lines().all { "--system" in it })
         assertTrue(commandsFor(null).lines().all { "--user" in it })
     }
@@ -353,7 +353,7 @@ class LinuxAppUpdaterTest {
                 updater.download("http://127.0.0.1:9/never", "NuvioDesktop-Linux-1.16.0-x86_64.flatpak", null) { _, _ -> }
             }.getOrThrow()
             val status = updater.status.value as LinuxUpdateStatus.FlatpakNotUpdated
-            assertEquals("flatpak update --user com.nuvio.media.desktop", status.commands)
+            assertEquals("flatpak update --user io.github.iamslokker.NuvioDesktop", status.commands)
         }
     }
 
