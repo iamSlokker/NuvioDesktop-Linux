@@ -71,7 +71,10 @@ placeholder; missing/empty/malformed formats fail final verification.
 Application ID: `io.github.iamslokker.NuvioDesktop`. Releases up to 1.53.0 used
 `com.nuvio.media.desktop`, the macOS bundle identity, which the official Nuvio Desktop
 Flatpak also uses, so installing one replaced the other and they shared
-`~/.var/app/com.nuvio.media.desktop`. The macOS bundle ID is unchanged.
+`~/.var/app/com.nuvio.media.desktop`. The macOS bundle ID is unchanged. The ID is read
+from `identity.json`, which overrides the `application_id` that `config.json` still
+carries: `config.json` is a builder-seed input, and editing it would force a new
+canonical bootstrap. Drop the stale key at the next bootstrap.
 Display name: **Nuvio Desktop**. DEB name/portable command: `nuvio-desktop`.
 `composeApp/Configuration/DesktopVersion.properties` supplies version and code;
 there is no separate Linux release version. `release-info.json` and the existing

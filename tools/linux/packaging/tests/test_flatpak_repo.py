@@ -146,6 +146,10 @@ class PublisherGateTest(unittest.TestCase):
 
     def test_committed_configuration_is_https_stable_and_uses_application_id(self):
         self.assertEqual(REF, self.config['ref'])
+        # The ID comes from identity.json: config.json is a builder-seed input and keeps the earlier one.
+        identity = json.loads((HERE / 'identity.json').read_text())
+        self.assertEqual('io.github.iamslokker.NuvioDesktop', identity['application_id'])
+        self.assertEqual(identity['application_id'], flatpak_repo.CONFIG['application_id'])
         self.assertTrue(self.config['repo_url'].startswith('https://iamslokker.github.io/NuvioDesktop-Linux/'))
         self.assertTrue(self.config['repo_url'].startswith(self.config['site_url']))
         with tempfile.TemporaryDirectory() as tmp:

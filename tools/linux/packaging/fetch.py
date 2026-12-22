@@ -7,6 +7,10 @@ import subprocess
 import sys
 
 CONFIG = json.loads((pathlib.Path(__file__).parent / 'config.json').read_text())
+# config.json is a builder-seed input (webkit/builder_seed.py), so editing it forces a new
+# canonical bootstrap. The application ID changed after the current seed was made: it lives in
+# identity.json, which overrides the earlier ID config.json still carries.
+CONFIG.update(json.loads((pathlib.Path(__file__).parent / 'identity.json').read_text()))
 
 
 def fetch(spec, output):
