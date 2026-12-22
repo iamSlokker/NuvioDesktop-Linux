@@ -468,13 +468,16 @@ must use the installed ref's origin, not a fixed name.
 publish, `flatpak_repo.py` gives every listed ID's ref that is still in the
 repository one signed `build-commit-from --end-of-life-rebase=OLD=NEW` commit (same
 content, once) and checks that the signed summary advertises it. `flatpak update`
-(interactive or `--noninteractive`), `flatpak update OLD`, `flatpak install --reinstall
-nuvio OLD//stable`, GNOME Software and Discover then replace the old app with the new
-one, and Flatpak moves `~/.var/app/OLD` to `~/.var/app/NEW` (leaving a symlink) on
-first run. The update portal that the in-app updater uses does not follow the rebase:
-it installs the end-of-life commit, so the 1.53.0 app reports itself updated and still
-runs 1.53.0, and the next attempt shows the `flatpak install --reinstall` commands,
-which do move it. `OLD.flatpakref` is rewritten to install the new ID. Pins of
+(interactive or `--noninteractive`), `flatpak update OLD` and `flatpak install --reinstall
+nuvio OLD//stable` then replace the old app with the new one (GNOME Software and
+Discover use the same transaction, untested), and Flatpak moves `~/.var/app/OLD` to
+`~/.var/app/NEW` (leaving a symlink) on the new app's first run, so the account and
+profiles carry over. The update portal that the in-app updater uses does not follow the
+rebase: it installs the end-of-life commit, so the 1.53.0 app reports itself updated and
+still runs 1.53.0; the next attempt finds nothing newer and shows the `flatpak install
+--reinstall` commands. A `flatpak update` run after the portal still offers the
+replacement. Checked 2026-12-22 on Fedora 45 (portal, then `flatpak update`, then first
+run) and on Flatpak 1.14.6. `OLD.flatpakref` is rewritten to install the new ID. Pins of
 the old `.desktop` file in a dock are not carried over: the official Nuvio Desktop
 still uses that file name, so no `X-Flatpak-RenamedFrom` key claims it.
 
