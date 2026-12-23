@@ -10,9 +10,10 @@ internal expect object PlatformAccountScope {
     /**
      * Auth has settled on [userId]. True when the app is restarting into that account's own
      * settings, in which case the caller must not publish the sign-in to this session: everything
-     * loaded so far belongs to another account's folder.
+     * loaded so far belongs to another account's folder. [isGuest]: signed in without an account, which
+     * only the folder itself remembers, so a restart takes the guest along into theirs.
      */
-    fun onAuthenticated(userId: String): Boolean
+    fun onAuthenticated(userId: String, isGuest: Boolean): Boolean
 
     /**
      * The server session has ended. [erase] also removes this account's settings, sign-ins and

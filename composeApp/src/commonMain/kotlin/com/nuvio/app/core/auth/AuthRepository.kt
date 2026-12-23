@@ -85,15 +85,16 @@ object AuthRepository {
     @OptIn(ExperimentalUuidApi::class)
     fun signInAnonymously() {
         _error.value = null
-        val userId = Uuid.random().toString()
-        AuthStorage.saveAnonymousUserId(userId)
-        publishAuthenticated(
-            AuthState.Authenticated(
-                userId = userId,
-                email = null,
-                isAnonymous = true,
-            ),
+        val guest = AuthState.Authenticated(
+            userId = Uuid.random().toString(),
+            email = null,
+            isAnonymous = true,
         )
+        // The folder in use can still be an account's, when its session ended without a sign-out. The guest
+        // then starts in a new one, and nothing of theirs may be written here.
+        if (restartsIntoOwnFolder(guest)) return
+        AuthStorage.saveAnonymousUserId(guest.userId)
+        _state.value = guest
     }
 
     /**
@@ -107,11 +108,14 @@ object AuthRepository {
             _state.value = authenticated
             return
         }
-        if (PlatformAccountScope.onAuthenticated(authenticated.userId)) {
-            log.i { "Restarting into the signed-in account's own settings" }
-            return
-        }
+        if (restartsIntoOwnFolder(authenticated)) return
         _state.value = authenticated
+    }
+
+    private fun restartsIntoOwnFolder(authenticated: AuthState.Authenticated): Boolean {
+        val restarting = PlatformAccountScope.onAuthenticated(authenticated.userId, isGuest = authenticated.isAnonymous)
+        if (restarting) log.i { "Restarting into the signed-in account's own settings" }
+        return restarting
     }
 
     suspend fun signUpWithEmail(email: String, password: String): Result<Unit> = runCatching {

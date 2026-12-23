@@ -1,8 +1,12 @@
 package com.nuvio.app.core.storage
 
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthStorage
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Properties
 import kotlin.io.path.exists
+import kotlin.io.path.inputStream
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
@@ -11,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -126,6 +131,56 @@ class DesktopAccountSlotsTest {
         val bobDir = launch()
         assertNotEquals(aliceDir, bobDir)
         assertTrue(aliceDir.exists())
+    }
+
+    /** Alice's session ended without a sign-out (expired or revoked), so her folder is still the active one. */
+    private fun launchAsAliceWithoutASession(): Path {
+        // AuthStorage keeps the folder this process started on, so that one has to be Alice's.
+        registry.putString("active", DesktopStorage.accountDir.fileName.toString())
+        val aliceDir = launch()
+        assertEquals(DesktopStorage.accountDir, aliceDir)
+        AuthStorage.clearAnonymousUserId()
+        DesktopAccountSlots.onAuthenticated("alice")
+        return aliceDir
+    }
+
+    private fun guestIdIn(folder: Path): String? {
+        val file = folder.resolve("nuvio_auth.properties")
+        if (!file.exists()) return null
+        return Properties().apply { file.inputStream().use(::load) }.getProperty("anonymous_user_id")
+    }
+
+    @Test
+    fun aGuestAfterAnExpiredSessionIsStillAGuestAfterTheRestart() {
+        val aliceDir = launchAsAliceWithoutASession()
+
+        AuthRepository.signInAnonymously()
+        assertEquals(1, restarts)
+
+        val guestDir = launch()
+        assertNotEquals(aliceDir, guestDir)
+        val guest = guestIdIn(guestDir)
+        assertEquals(registry.getString("owner.${guestDir.fileName}"), guest, "the next launch finds no guest and asks to sign in again")
+        assertFalse(DesktopAccountSlots.onAuthenticated(guest.orEmpty()), "the guest stays in their folder")
+    }
+
+    @Test
+    fun aGuestDoesNotFollowTheAccountIntoItsFolder() {
+        val aliceDir = launchAsAliceWithoutASession()
+        AuthRepository.signInAnonymously()
+        launch()
+
+        assertTrue(DesktopAccountSlots.onAuthenticated("alice"), "alice restarts into her folder")
+        assertEquals(aliceDir, launch())
+        assertNull(AuthStorage.loadAnonymousUserId(), "alice's launch would restart into the guest's folder")
+    }
+
+    @Test
+    fun aGuestIdLeftInAnAccountsFolderIsIgnored() {
+        launchAsAliceWithoutASession()
+        AuthStorage.saveAnonymousUserId("guest-from-before-the-fix")
+        assertNull(AuthStorage.loadAnonymousUserId())
+        AuthStorage.clearAnonymousUserId()
     }
 
     @Test
