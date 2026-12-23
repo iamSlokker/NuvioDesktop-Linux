@@ -88,22 +88,31 @@ class PortableUpdateStagingTest {
         assertEquals(listOf("app\\old.jar"), stale)
     }
 
-    @Test fun generatedHelperWaitsForExitAndDoesNotRestartAfterCopyFailure() = temporary { root ->
-        val script = call("writeHelperScript", root, 12345L, File(root, "source"),
-            File(root, "installed"), File(root, "installed/Nuvio.exe"), File(root, "staged"),
-            File(root, "stale-files.txt")) as File
-        val text = script.readText()
-        val wait = text.indexOf("tasklist /fi")
-        val copy = text.indexOf("robocopy ")
-        val failed = text.indexOf("if %ERRORLEVEL% GEQ 8 (")
-        val failureEnd = text.indexOf("goto done", failed)
-        val deletion = text.indexOf("for /f ")
-        val restart = text.indexOf("start \"\" \"%EXE%\"")
-        val done = text.indexOf(":done", restart)
-        assertTrue(wait >= 0 && wait < copy && copy < failed && failed < failureEnd)
-        assertTrue(failureEnd < deletion && deletion < restart && restart < done)
-        assertTrue(text.substring(failed, failureEnd).contains("explorer.exe"))
-        assertTrue(text.contains("/E /R:15 /W:2"))
+    @Test fun generatedHelperWaitsForExitAndRollsBackACopyFailure() = temporary { root ->
+        val text = writeHelperScript(
+            workDir = root,
+            pid = 12345L,
+            sourceRoot = File(root, "source"),
+            metaDir = File(root, "staged-meta"),
+            installRoot = File(root, "installed"),
+            launcherExe = File(root, "installed/Nuvio.exe"),
+            stagingDir = File(root, "staged"),
+            backupDir = File(root, "rollback-backup"),
+            stagedList = File(root, "staged-files.txt"),
+            staleList = File(root, "stale-files.txt"),
+            pidCheckFile = File(root, "pidcheck.tmp"),
+            resultFile = File(root, "swap-result.txt"),
+            logFile = File(root, "updater.log"),
+        ).readText()
+        val wait = text.indexOf("\"%TASKLIST%\" /fi")
+        val backup = text.indexOf("call :backup_one")
+        val copy = text.indexOf("\"%ROBOCOPY%\" \"%SRC%\"")
+        val failed = text.indexOf("goto rollback_phase1", copy)
+        val deletion = text.indexOf("(\"%STALE%\") do del")
+        val restart = text.indexOf("start \"\" /D \"%DST%\" \"%EXE%\"")
+        assertTrue(wait in 0 until backup && backup < copy && copy < failed)
+        assertTrue(failed < deletion && deletion < restart)
+        assertTrue(text.contains(":rollback_phase1"))
         assertFalse(text.contains("/MIR"))
         assertFalse(File(root, "installed").exists()) // Script generated, never executed.
     }

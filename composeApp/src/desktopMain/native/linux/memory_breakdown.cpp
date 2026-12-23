@@ -1,10 +1,11 @@
 // The memory overlay's process figures on Linux (memory_breakdown.h), as the Windows bridge's
 // processMemoryBreakdown, processPrivateWorkingSet and loadedModuleNames give them there, and the
-// I/O log's processIoBytes and networkAdapterBytes.
+// I/O log's processIoBytes and networkAdapterBytes, and the background trim's trimWorkingSet.
 #include "memory_breakdown.h"
 #include <dirent.h>
 #include <dlfcn.h>
 #include <jni.h>
+#include <malloc.h>
 #include <unistd.h>
 #include <climits>
 #include <cstdlib>
@@ -208,4 +209,13 @@ Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_loadedModuleNames(
         joined += name;
     }
     return env->NewStringUTF(joined.c_str());
+}
+
+// The background trim (DesktopIdleHeapTrim.kt), run after the caches were dropped and the heap
+// collected. Windows is asked to page the cold working set out; Linux has no such call that does
+// not also cost disk reads on return, but glibc keeps freed native memory (the closed Skia bitmaps)
+// in its arenas, and malloc_trim gives those free pages back. True when it released any.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_trimWorkingSet(JNIEnv *, jobject) {
+    return malloc_trim(0) ? JNI_TRUE : JNI_FALSE;
 }

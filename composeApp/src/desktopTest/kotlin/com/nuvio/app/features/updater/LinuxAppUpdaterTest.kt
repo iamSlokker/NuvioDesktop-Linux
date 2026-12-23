@@ -87,7 +87,12 @@ class LinuxAppUpdaterTest {
         assertTrue(offered("v2.0.0", "1.15.0"))
         // A stable-stamped or nightly-stamped Linux build of the same version is still level.
         val stamped = com.nuvio.app.core.build.PackagedBuild(id = "x", channel = "nightly")
-        assertFalse(UpdateAvailability.isOffered(appUpdate("v1.15.0"), "1.15.0", null, stamped))
+        val ranked = channelRankedBuild(stamped, nightlySelectable = false)
+        assertFalse(UpdateAvailability.isOffered(appUpdate("v1.15.0"), "1.15.0", null, ranked))
+        assertFalse(UpdateAvailability.isOffered(appUpdate("v1.14.9"), "1.15.0", null, ranked))
+        assertTrue(UpdateAvailability.isOffered(appUpdate("v1.15.1"), "1.15.0", null, ranked))
+        assertFalse(UpdateAvailability.isChannelSwitch(appUpdate("v1.15.1"), null, ranked))
+        assertEquals(stamped, channelRankedBuild(stamped, nightlySelectable = true))
     }
 
     // --- Format detection ---------------------------------------------------------------------

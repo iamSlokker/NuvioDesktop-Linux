@@ -278,7 +278,7 @@ val linuxNativeCompile = tasks.register<Exec>("linuxNativeCompile") {
             }
             // The JVM build's -Xmx1g and upstream's measured young-generation size.
             add("-R:MaxHeapSize=1g")
-            add("-R:MaxNewSize=192m")
+            add("-R:MaxNewSize=128m")
             add("-o")
             add(work.resolve("nuvio").absolutePath)
             add("-cp")
