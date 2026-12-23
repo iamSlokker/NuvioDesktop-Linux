@@ -108,6 +108,8 @@ sleep 1
 DISPLAY=:77 /output/native/linux_x11_error_guard_test
 cmake --build /output/native --target linux_video_corners_test
 DISPLAY=:77 /output/native/linux_video_corners_test
+cmake --build /output/native --target linux_foreground_probe_test
+DISPLAY=:77 /output/native/linux_foreground_probe_test
 kill "$guard_xvfb"
 cmake --build /output/native --target linux_x11_io_exit_test
 /output/native/linux_x11_io_exit_test
