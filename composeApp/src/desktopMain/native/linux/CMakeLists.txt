@@ -293,6 +293,13 @@ target_include_directories(linux_x11_error_guard_probe PRIVATE "${MPV_INCLUDE_DI
 target_include_directories(linux_x11_error_guard_probe SYSTEM PRIVATE "${X11_INCLUDE_DIR}")
 target_link_libraries(linux_x11_error_guard_probe PRIVATE ${CMAKE_DL_LIBS} "${MPV_LIBRARY}" "${X11_LIBRARY}")
 set_target_properties(linux_x11_error_guard_probe PROPERTIES BUILD_RPATH "${MPV_LIBRARY_DIR}")
+# Which application is in front (foreground_probe.h) on a real X server.
+add_executable(linux_foreground_probe_test EXCLUDE_FROM_ALL tests/foreground_probe_test.cpp)
+target_compile_features(linux_foreground_probe_test PRIVATE cxx_std_17)
+target_compile_options(linux_foreground_probe_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(linux_foreground_probe_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(linux_foreground_probe_test SYSTEM PRIVATE "${X11_INCLUDE_DIR}")
+target_link_libraries(linux_foreground_probe_test PRIVATE "${X11_LIBRARY}")
 # The Now Playing corners (video_corners.h) on a real X server.
 add_executable(linux_video_corners_test EXCLUDE_FROM_ALL tests/video_corners_test.cpp)
 target_compile_features(linux_video_corners_test PRIVATE cxx_std_17)
