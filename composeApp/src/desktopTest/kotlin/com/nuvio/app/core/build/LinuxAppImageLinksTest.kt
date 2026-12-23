@@ -70,7 +70,7 @@ class LinuxAppImageLinksTest {
 
     @Test
     fun `registering replaces a previous handler, and only our handler is ever removed`() {
-        val other = "[Default Applications]\nx-scheme-handler/nuvio=com.nuvio.media.desktop.desktop\n"
+        val other = "[Default Applications]\nx-scheme-handler/nuvio=io.github.iamslokker.NuvioDesktop.desktop\n"
         assertEquals("[Default Applications]\nx-scheme-handler/nuvio=$ours\n", LinuxAppImageLinks.withDefaultHandler(other))
         assertEquals(other, LinuxAppImageLinks.withoutOurHandler(other))
     }

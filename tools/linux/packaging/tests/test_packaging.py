@@ -265,7 +265,7 @@ class PackagingContractTest(unittest.TestCase):
         # Docks pair XWayland windows with the desktop entry by StartupWMClass; LinuxWindowClass.kt
         # sets that WM_CLASS on every Nuvio window.
         packaging = pathlib.Path(__file__).resolve().parents[1]
-        entry = (packaging / 'com.nuvio.media.desktop.desktop').read_text()
+        entry = (packaging / 'io.github.iamslokker.NuvioDesktop.desktop').read_text()
         source = (packaging.parents[2] / 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/player/desktop/'
                   'LinuxWindowClass.kt').read_text()
         constant = re.search(r'const val LinuxWindowClassName = "([^"]+)"', source).group(1)

@@ -5,7 +5,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 /*
- * A DEB and a Flatpak install com.nuvio.media.desktop.desktop, whose MimeType makes nuvio:// links
+ * A DEB and a Flatpak install io.github.iamslokker.NuvioDesktop.desktop, whose MimeType makes nuvio:// links
  * open them. An AppImage installs nothing, so its Watch Party invites open nothing, until the user
  * asks for this: a hidden desktop entry pointing at this AppImage, set as the handler in their own
  * mimeapps.list. No xdg-mime: the launcher's environment is the image's, and both files are plain.

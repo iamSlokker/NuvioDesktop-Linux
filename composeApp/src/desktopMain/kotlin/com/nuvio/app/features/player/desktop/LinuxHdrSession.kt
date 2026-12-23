@@ -170,4 +170,4 @@ internal object LinuxHdrSessionEnvironment : LinuxHdrSessionCoordinator.Environm
     override fun log(message: String) = hdrLog.i { message }
 }
 
-internal const val LINUX_HDR_APP_ID = "com.nuvio.media.desktop"
+internal const val LINUX_HDR_APP_ID = "io.github.iamslokker.NuvioDesktop"

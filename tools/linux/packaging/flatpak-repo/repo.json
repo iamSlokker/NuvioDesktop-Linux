@@ -11,5 +11,6 @@
   "homepage": "https://github.com/iamSlokker/NuvioDesktop-Linux",
   "runtime_repo": "https://dl.flathub.org/repo/flathub.flatpakrepo",
   "public_key": "nuvio-flatpak.pub.gpg",
-  "prune_depth": 2
+  "prune_depth": 2,
+  "renamed_from": ["com.nuvio.media.desktop"]
 }

@@ -192,9 +192,9 @@ def build_appimage(work, engine=None):
     portable = appdir / 'usr/lib/nuvio-desktop'
     shutil.copytree(image, portable, symlinks=True)
     portable_support(portable, engine, work / 'webkit-resource-sources')
-    shutil.copy2(image / 'share/applications/com.nuvio.media.desktop.desktop', appdir / 'com.nuvio.media.desktop.desktop')
-    shutil.copy2(image / 'share/icons/hicolor/512x512/apps/com.nuvio.media.desktop.png', appdir / 'com.nuvio.media.desktop.png')
-    (appdir / '.DirIcon').symlink_to('com.nuvio.media.desktop.png')
+    shutil.copy2(image / 'share/applications/io.github.iamslokker.NuvioDesktop.desktop', appdir / 'io.github.iamslokker.NuvioDesktop.desktop')
+    shutil.copy2(image / 'share/icons/hicolor/512x512/apps/io.github.iamslokker.NuvioDesktop.png', appdir / 'io.github.iamslokker.NuvioDesktop.png')
+    (appdir / '.DirIcon').symlink_to('io.github.iamslokker.NuvioDesktop.png')
     (appdir / 'AppRun').write_text('#!/bin/sh\nset -eu\nroot=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$root/usr/lib/nuvio-desktop/bin/nuvio-desktop" "$@"\n')
     (appdir / 'AppRun').chmod(0o755)
     shutil.copytree(runtime['licenses'], appdir / NOTICE_DIR)

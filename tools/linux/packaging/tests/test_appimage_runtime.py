@@ -176,8 +176,8 @@ class AssemblyAndVerifierTest(unittest.TestCase):
         canonical = root / 'canonical'
         (canonical / 'share/applications').mkdir(parents=True)
         (canonical / 'share/icons/hicolor/512x512/apps').mkdir(parents=True)
-        (canonical / 'share/applications/com.nuvio.media.desktop.desktop').write_text('[Desktop Entry]\n')
-        (canonical / 'share/icons/hicolor/512x512/apps/com.nuvio.media.desktop.png').write_bytes(b'png')
+        (canonical / 'share/applications/io.github.iamslokker.NuvioDesktop.desktop').write_text('[Desktop Entry]\n')
+        (canonical / 'share/icons/hicolor/512x512/apps/io.github.iamslokker.NuvioDesktop.png').write_bytes(b'png')
         (canonical / 'release-info.json').write_text(json.dumps(dict(channel='nightly', version='1.0', git_commit='a' * 40, dirty=False)))
         return runtime_dir(root / 'appimage-runtime', data)
 

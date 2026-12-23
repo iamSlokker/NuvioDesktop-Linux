@@ -63,7 +63,7 @@ For Flatpak acceptance, use a disposable VM/user with a separate Flatpak
 installation and data directory. Merely changing `HOME` around `flatpak run`
 is not sufficient evidence of sandbox data isolation. Never upgrade, uninstall,
 override or run this test against the owner's installed
-`com.nuvio.media.desktop` or `~/.var/app/com.nuvio.media.desktop`.
+`io.github.iamslokker.NuvioDesktop` or `~/.var/app/io.github.iamslokker.NuvioDesktop`.
 
 Record Bazzite release, GNOME/Mutter, XWayland and NVIDIA driver versions,
 GPU/display model, session type and scaling. AMD/Intel or other desktops remain

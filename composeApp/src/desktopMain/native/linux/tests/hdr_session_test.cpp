@@ -57,10 +57,10 @@ void hdrContract() {
     check(value(options, "target-colorspace-hint") == "<absent>", "target mapping is app-owned");
     check(value(options, "target-trc") == "<absent>", "PQ is never forced");
     config.vulkanDevice = "Example GPU";
-    config.appId = "com.nuvio.media.desktop";
+    config.appId = "io.github.iamslokker.NuvioDesktop";
     options = linuxHdrSessionOptions(config);
     check(value(options, "vulkan-device") == "Example GPU", "selected device is passed through");
-    check(value(options, "wayland-app-id") == "com.nuvio.media.desktop", "app id is passed through");
+    check(value(options, "wayland-app-id") == "io.github.iamslokker.NuvioDesktop", "app id is passed through");
     std::set<std::string> names;
     for (const auto &entry : options) check(names.insert(entry.first).second, "duplicate HDR option " + entry.first);
 }

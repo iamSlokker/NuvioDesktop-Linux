@@ -69,7 +69,7 @@ class LinuxFileChooserPortalTest {
     @Test
     fun `the sandbox is detected from the environment or its info file`() {
         val infoFile = Path.of("/.flatpak-info")
-        assertTrue(LinuxFlatpakSandbox.detect(mapOf("FLATPAK_ID" to "com.nuvio.media.desktop")) { false })
+        assertTrue(LinuxFlatpakSandbox.detect(mapOf("FLATPAK_ID" to "io.github.iamslokker.NuvioDesktop")) { false })
         assertTrue(LinuxFlatpakSandbox.detect(emptyMap()) { it == infoFile })
         assertFalse(LinuxFlatpakSandbox.detect(mapOf("FLATPAK_ID" to " ")) { false })
         assertFalse(LinuxFlatpakSandbox.detect(emptyMap()) { false })

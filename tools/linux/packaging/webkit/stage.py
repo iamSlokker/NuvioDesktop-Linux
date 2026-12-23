@@ -14,7 +14,7 @@ from .contract import ENGINE_FILES, PROCESSES, HELPERS, MANIFEST, require_files
 
 HERE = pathlib.Path(__file__).resolve().parent
 SYSTEM_LIB = pathlib.Path('/usr/lib/x86_64-linux-gnu')
-ASSEMBLY_INPUTS = ['build.py', 'formats.py', 'verify.py', 'fetch.py', 'config.json',
+ASSEMBLY_INPUTS = ['build.py', 'formats.py', 'verify.py', 'fetch.py', 'config.json', 'identity.json',
                    'webkit/stage.py', 'webkit/contract.py', 'webkit/package.py', 'webkit/nuvio-appimage']
 
 

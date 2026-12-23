@@ -209,8 +209,8 @@ def check_native_payloads(root, native, embedded, onnx, artwork):
 REQUIRED = ['bin/nuvio', 'bin/nuvio-desktop', 'lib/nuvio', 'lib/runtime/lib/libjawt.so',
             'lib/native/libplayer_bridge.so', 'lib/native/libquickjs.so', 'lib/native/libmpv.so.2', 'lib/app/build-info.properties',
             'release-info.json', str(native_evidence.PACKAGED_MANIFEST),
-            'share/applications/com.nuvio.media.desktop.desktop',
-            'share/icons/hicolor/512x512/apps/com.nuvio.media.desktop.png',
+            'share/applications/io.github.iamslokker.NuvioDesktop.desktop',
+            'share/icons/hicolor/512x512/apps/io.github.iamslokker.NuvioDesktop.png',
             'share/licenses/Nuvio/COPYING', 'share/licenses/quickjs-kt/LICENSE', 'share/licenses/mpv/LICENSE.GPL',
             TORRSERVER, 'share/licenses/TorrServer/LICENSE', 'share/licenses/TorrServer/NOTICE.txt',
             'lib/native/libnuvio_engine.so', 'share/licenses/NuvioEngine/LICENSE', 'share/licenses/NuvioEngine/NOTICE.txt',
@@ -300,9 +300,9 @@ def check_image(root, evidence, require_smoke=False, smoke_identity=False):
     stamp = (root / 'lib/app/build-info.properties').read_text()
     if f'GIT_COMMIT={info["git_commit"]}\n' not in stamp or f'VERSION_NAME={info["version"]}\n' not in stamp:
         raise ValueError('Inconsistent source/version stamp')
-    subprocess.run(['desktop-file-validate', str(root / 'share/applications/com.nuvio.media.desktop.desktop')], check=True)
-    desktop_entry = check_desktop_entry((root / 'share/applications/com.nuvio.media.desktop.desktop').read_text(),
-                                        'share/applications/com.nuvio.media.desktop.desktop')
+    subprocess.run(['desktop-file-validate', str(root / 'share/applications/io.github.iamslokker.NuvioDesktop.desktop')], check=True)
+    desktop_entry = check_desktop_entry((root / 'share/applications/io.github.iamslokker.NuvioDesktop.desktop').read_text(),
+                                        'share/applications/io.github.iamslokker.NuvioDesktop.desktop')
     smoke = None
     if require_smoke:
         smoke = native_evidence.check_smoke(

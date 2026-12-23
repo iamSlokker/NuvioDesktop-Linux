@@ -68,7 +68,13 @@ placeholder; missing/empty/malformed formats fail final verification.
 
 ## Identity and reproducibility boundary
 
-Application ID: `com.nuvio.media.desktop` (existing macOS bundle identity).
+Application ID: `io.github.iamslokker.NuvioDesktop`. Releases up to 1.53.0 used
+`com.nuvio.media.desktop`, the macOS bundle identity, which the official Nuvio Desktop
+Flatpak also uses, so installing one replaced the other and they shared
+`~/.var/app/com.nuvio.media.desktop`. The macOS bundle ID is unchanged. The ID is read
+from `identity.json`, which overrides the `application_id` that `config.json` still
+carries: `config.json` is a builder-seed input, and editing it would force a new
+canonical bootstrap. Drop the stale key at the next bootstrap.
 Display name: **Nuvio Desktop**. DEB name/portable command: `nuvio-desktop`.
 `composeApp/Configuration/DesktopVersion.properties` supplies version and code;
 there is no separate Linux release version. `release-info.json` and the existing
@@ -346,7 +352,7 @@ commit there; export/import verification uses disposable output repositories.
 Flatpak updates come from a GPG-signed OSTree repository on GitHub Pages:
 `https://iamslokker.github.io/NuvioDesktop-Linux/flatpak/repo/` (configuration:
 [`flatpak-repo/repo.json`](flatpak-repo/repo.json)). Ref:
-`app/com.nuvio.media.desktop/x86_64/stable` (nightly builds export branch
+`app/io.github.iamslokker.NuvioDesktop/x86_64/stable` (nightly builds export branch
 `nightly` and are never published). CI holds no signing secret; the owner signs locally.
 
 **CI bundles stay unsigned and unlinked.** `flatpak.py` adds only
@@ -363,7 +369,7 @@ verified CI bundle and the local Pages tree (the previous release's site,
 unpacked). It imports the exact CI
 commit into `flatpak/repo` (archive-z2), runs `flatpak build-sign` and
 `build-update-repo --gpg-sign --generate-static-deltas --prune --prune-depth=2`,
-then writes `nuvio.flatpakrepo`, `com.nuvio.media.desktop.flatpakref` (both
+then writes `nuvio.flatpakrepo`, `io.github.iamslokker.NuvioDesktop.flatpakref` (both
 carry the base64 key), the public key, `release.json`, `index.html`,
 `.nojekyll` and a `.gitignore` for OSTree scratch directories. Last, it writes a
 **signed rebundle** of the same commit with `--repo-url`, `--gpg-keys` and
@@ -440,23 +446,40 @@ unpack the previous site into a fresh directory; reusing the tree fails with
 User commands (also on the generated `index.html`):
 
 ```sh
-flatpak install --user https://iamslokker.github.io/NuvioDesktop-Linux/flatpak/com.nuvio.media.desktop.flatpakref
+flatpak install --user https://iamslokker.github.io/NuvioDesktop-Linux/flatpak/io.github.iamslokker.NuvioDesktop.flatpakref
 # or
 flatpak remote-add --user --if-not-exists nuvio https://iamslokker.github.io/NuvioDesktop-Linux/flatpak/nuvio.flatpakrepo
-flatpak install --user nuvio com.nuvio.media.desktop
+flatpak install --user nuvio io.github.iamslokker.NuvioDesktop
 ```
 
 Earlier bundle installs (origin `desktop-origin`, no URL, GPG off) never update.
-Migrate once, keeping `~/.var/app/com.nuvio.media.desktop`: add the remote as
-above, then `flatpak install --user --reinstall nuvio com.nuvio.media.desktop//stable`.
+Migrate once, keeping `~/.var/app/io.github.iamslokker.NuvioDesktop`: add the remote as
+above, then `flatpak install --user --reinstall nuvio io.github.iamslokker.NuvioDesktop//stable`.
 Flatpak drops the unused `desktop-origin` remote. Installing a new signed bundle
-also works after `flatpak uninstall --user com.nuvio.media.desktop`. Plain
+also works after `flatpak uninstall --user io.github.iamslokker.NuvioDesktop`. Plain
 `--reinstall --bundle` keeps the old URL-less remote and does not migrate. A
 `nightly` bundle install is a separate branch; remove it with
-`flatpak uninstall --user com.nuvio.media.desktop//nightly`.
+`flatpak uninstall --user io.github.iamslokker.NuvioDesktop//nightly`.
 Remote names: `nuvio` (`.flatpakref`/`.flatpakrepo`) or `desktop-origin`
 (signed bundle, reused if a remote with the same URL already exists). Updaters
 must use the installed ref's origin, not a fixed name.
+
+**Moving installs of the earlier ID.** `repo.json` lists `renamed_from`. On each
+publish, `flatpak_repo.py` gives every listed ID's ref that is still in the
+repository one signed `build-commit-from --end-of-life-rebase=OLD=NEW` commit (same
+content, once) and checks that the signed summary advertises it. `flatpak update`
+(interactive or `--noninteractive`), `flatpak update OLD` and `flatpak install --reinstall
+nuvio OLD//stable` then replace the old app with the new one (GNOME Software and
+Discover use the same transaction, untested), and Flatpak moves `~/.var/app/OLD` to
+`~/.var/app/NEW` (leaving a symlink) on the new app's first run, so the account and
+profiles carry over. The update portal that the in-app updater uses does not follow the
+rebase: it installs the end-of-life commit, so the 1.53.0 app reports itself updated and
+still runs 1.53.0; the next attempt finds nothing newer and shows the `flatpak install
+--reinstall` commands. A `flatpak update` run after the portal still offers the
+replacement. Checked 2026-12-22 on Fedora 45 (portal, then `flatpak update`, then first
+run) and on Flatpak 1.14.6. `OLD.flatpakref` is rewritten to install the new ID. Pins of
+the old `.desktop` file in a dock are not carried over: the official Nuvio Desktop
+still uses that file name, so no `X-Flatpak-RenamedFrom` key claims it.
 
 ## CI, licenses and acceptance
 

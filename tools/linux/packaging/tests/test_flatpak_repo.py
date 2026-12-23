@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE))
 import flatpak_bundle as fb  # noqa: E402
 import flatpak_repo  # noqa: E402
 
-REF = 'app/com.nuvio.media.desktop/x86_64/stable'
+REF = 'app/io.github.iamslokker.NuvioDesktop/x86_64/stable'
 # GLib.Variant('a{sv}', {'ref': <'app/x/x86_64/stable'>, 'gpg-keys': <b'\x99\x00\x01'>,
 # 'size': <uint64 7>}).get_data_as_bytes(), generated with PyGObject 3.x.
 GOLDEN = bytes.fromhex(
@@ -132,7 +132,7 @@ class PublisherGateTest(unittest.TestCase):
     def setUp(self):
         self.config = flatpak_repo.load_config()
         self.key = key_packet(6, v4_key(7))
-        self.info = dict(application_id='com.nuvio.media.desktop', channel='stable', dirty=False,
+        self.info = dict(application_id='io.github.iamslokker.NuvioDesktop', channel='stable', dirty=False,
                          build_kind='release', version='1.16.0', version_code=27,
                          source_date_epoch=1800000000, git_commit='a' * 40)
         self.header = dict(ref=REF, commit='b' * 64, timestamp=1800000000, origin=None,
@@ -146,6 +146,10 @@ class PublisherGateTest(unittest.TestCase):
 
     def test_committed_configuration_is_https_stable_and_uses_application_id(self):
         self.assertEqual(REF, self.config['ref'])
+        # The ID comes from identity.json: config.json is a builder-seed input and keeps the earlier one.
+        identity = json.loads((HERE / 'identity.json').read_text())
+        self.assertEqual('io.github.iamslokker.NuvioDesktop', identity['application_id'])
+        self.assertEqual(identity['application_id'], flatpak_repo.CONFIG['application_id'])
         self.assertTrue(self.config['repo_url'].startswith('https://iamslokker.github.io/NuvioDesktop-Linux/'))
         self.assertTrue(self.config['repo_url'].startswith(self.config['site_url']))
         with tempfile.TemporaryDirectory() as tmp:
@@ -155,6 +159,12 @@ class PublisherGateTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'https'):
                 flatpak_repo.load_config(local)
             self.assertEqual('file:///tmp/repo/', flatpak_repo.load_config(local, allow_local_url=True)['repo_url'])
+            for renamed in ['com.nuvio.media.desktop', [''], ['io.github.iamslokker.NuvioDesktop']]:
+                with self.subTest(renamed=renamed):
+                    local.write_text(json.dumps(dict(json.loads(flatpak_repo.DEFAULT_CONFIG.read_text()),
+                                                     renamed_from=renamed)))
+                    with self.assertRaisesRegex(ValueError, 'renamed_from'):
+                        flatpak_repo.load_config(local)
 
     def test_newer_clean_release_is_accepted_including_first_publish(self):
         self.check()
@@ -221,7 +231,7 @@ class SiteFilesTest(unittest.TestCase):
             repo = configparser.ConfigParser(interpolation=None)
             repo.read_string((site / 'nuvio.flatpakrepo').read_text())
             ref = configparser.ConfigParser(interpolation=None)
-            ref.read_string((site / 'com.nuvio.media.desktop.flatpakref').read_text())
+            ref.read_string((site / 'io.github.iamslokker.NuvioDesktop.flatpakref').read_text())
             for section in (repo['Flatpak Repo'], ref['Flatpak Ref']):
                 self.assertEqual(config['repo_url'], section['Url'])
                 self.assertEqual(key, base64.b64decode(section['GPGKey']))
@@ -233,7 +243,13 @@ class SiteFilesTest(unittest.TestCase):
             self.assertIn('Nuvio &lt;Desktop&gt;', page)
             self.assertNotIn('<Desktop>', page)
             self.assertIn(public['primary'], page)
-            self.assertIn('flatpak install --user ' + config['site_url'] + 'com.nuvio.media.desktop.flatpakref', page)
+            self.assertIn('flatpak install --user ' + config['site_url'] + 'io.github.iamslokker.NuvioDesktop.flatpakref', page)
+            # The earlier ID's .flatpakref still exists and installs the current app.
+            self.assertEqual(['com.nuvio.media.desktop'], config['renamed_from'])
+            self.assertEqual((site / 'io.github.iamslokker.NuvioDesktop.flatpakref').read_text(),
+                             (site / 'com.nuvio.media.desktop.flatpakref').read_text())
+            self.assertIn('Moving from com.nuvio.media.desktop', page)
+            self.assertIn('flatpak install --user --reinstall nuvio com.nuvio.media.desktop//stable', page)
             self.assertTrue((pages / '.nojekyll').is_file())
             ignored = (pages / '.gitignore').read_text().splitlines()
             self.assertEqual(['existing', '/flatpak/repo/tmp/', '/flatpak/repo/state/', '/flatpak/repo/.lock'], ignored)
@@ -289,6 +305,35 @@ class PackagingIntegrationTest(unittest.TestCase):
                                                capture_output=True).returncode, 0)
             flatpak_repo.restore_empty_repo_dirs(repo)
             self.assertEqual(flatpak_repo.repo_refs(repo), set())
+
+    @unittest.skipUnless(shutil.which('ostree') and shutil.which('flatpak'), 'ostree/flatpak is not installed')
+    def test_earlier_id_ref_is_marked_end_of_life_in_favour_of_the_current_ref_once(self):
+        config = flatpak_repo.load_config()
+        old = flatpak_repo.old_ref(config, 'com.nuvio.media.desktop')
+        self.assertEqual('app/com.nuvio.media.desktop/x86_64/stable', old)
+        with tempfile.TemporaryDirectory(prefix='nuvio-eol-') as tmp:
+            repo, tree = pathlib.Path(tmp) / 'repo', pathlib.Path(tmp) / 'tree'
+            (tree / 'files').mkdir(parents=True)
+            (tree / 'metadata').write_text('[Application]\nname=com.nuvio.media.desktop\n')
+            (tree / 'files/marker').write_text('old release\n')
+            subprocess.run(['ostree', '--repo=' + str(repo), 'init', '--mode=archive-z2'], check=True)
+            # No earlier ref (a fresh repository): nothing to do.
+            self.assertEqual([], flatpak_repo.rebase_renamed_refs(repo, config, []))
+            subprocess.run(['ostree', '--repo=' + str(repo), 'commit', '-b', old, '--tree=dir=' + str(tree)],
+                           check=True, capture_output=True)
+            before = subprocess.check_output(['ostree', '--repo=' + str(repo), 'rev-parse', old], text=True).strip()
+            self.assertIsNone(flatpak_repo.eol_rebase_target(repo, old))
+            self.assertEqual([old], flatpak_repo.rebase_renamed_refs(repo, config, []))
+            self.assertEqual(config['ref'], flatpak_repo.eol_rebase_target(repo, old))
+            after = subprocess.check_output(['ostree', '--repo=' + str(repo), 'rev-parse', old], text=True).strip()
+            self.assertNotEqual(before, after)
+            # Same content: an install that ignores the rebase keeps running the old release.
+            self.assertEqual('old release\n', subprocess.check_output(
+                ['ostree', '--repo=' + str(repo), 'cat', old, '/files/marker'], text=True))
+            # A later release does not stack another end-of-life commit.
+            self.assertEqual([], flatpak_repo.rebase_renamed_refs(repo, config, []))
+            self.assertEqual(after, subprocess.check_output(['ostree', '--repo=' + str(repo), 'rev-parse', old],
+                                                            text=True).strip())
 
     def test_key_helper_creates_exports_and_backs_up_in_a_disposable_keyring(self):
         with tempfile.TemporaryDirectory(prefix='nuvio-gpg-') as tmp:

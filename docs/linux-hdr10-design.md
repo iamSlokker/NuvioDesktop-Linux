@@ -158,12 +158,12 @@ build/hdr-native/linux_hdr_session_test --expect-wayland=yes
 python3 -c 'import sys; sys.path.insert(0, "tools/linux/packaging"); import verify, pathlib; \
   print(verify.check_hdr_probe(pathlib.Path(sys.argv[1])))' /path/to/opt/nuvio-desktop
 # Flatpak: the installed app's permissions must list both sockets.
-flatpak info --show-permissions com.nuvio.media.desktop | grep -E '^sockets='
+flatpak info --show-permissions io.github.iamslokker.NuvioDesktop | grep -E '^sockets='
 
 # 1. Read-only capability snapshot in the real session (unmapped surface only).
 #    Use the packaged helper: /opt/nuvio-desktop/lib/native/nuvio-hdr-probe (DEB),
 #    `flatpak run --command=/app/lib/nuvio-desktop/lib/native/nuvio-hdr-probe
-#    com.nuvio.media.desktop --probe-json` (Flatpak), or build/hdr-native/ (source).
+#    io.github.iamslokker.NuvioDesktop --probe-json` (Flatpak), or build/hdr-native/ (source).
 timeout --signal=TERM --kill-after=2s 20s \
   build/hdr-native/nuvio-hdr-probe --probe-json | python3 -m json.tool
 #    Expect probe_complete=true, preferred st2084_pq/bt2020 with max_nits > reference_nits,
