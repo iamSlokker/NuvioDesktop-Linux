@@ -149,7 +149,9 @@ import com.nuvio.app.features.streams.StreamPrefetchScope
 import com.nuvio.app.isDesktop
 import com.nuvio.app.isIos
 import com.nuvio.app.isWindows
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -955,10 +957,28 @@ private fun PlaybackSettingsSection(
         P2pSettingsRepository.ensureLoaded()
         P2pSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
-    val availableExternalPlayers = ExternalPlayerPlatform.availablePlayers()
+    // External player discovery spawns Windows `reg.exe` queries (~3 s on first run); never block
+    // composition on the UI thread, and skip it altogether while the internal player is selected.
+    var availableExternalPlayers by remember { mutableStateOf<List<ExternalPlayerApp>>(emptyList()) }
+    var detectedDefaultExternalPlayerId by remember { mutableStateOf<String?>(null) }
+    var externalPlayersRefreshToken by remember { mutableStateOf(0) }
+    LaunchedEffect(
+        autoPlayPlayerSettings.externalPlayerEnabled,
+        showExternalPlayerAppDialog,
+        externalPlayersRefreshToken,
+    ) {
+        if (!autoPlayPlayerSettings.externalPlayerEnabled && !showExternalPlayerAppDialog) {
+            return@LaunchedEffect
+        }
+        val (players, defaultId) = withContext(Dispatchers.IO) {
+            ExternalPlayerPlatform.availablePlayers() to ExternalPlayerPlatform.defaultPlayerId()
+        }
+        availableExternalPlayers = players
+        detectedDefaultExternalPlayerId = defaultId
+    }
     // No saved choice means the default player; show which one that is.
     val effectiveExternalPlayerId = autoPlayPlayerSettings.externalPlayerId
-        ?: remember { ExternalPlayerPlatform.defaultPlayerId() }
+        ?: detectedDefaultExternalPlayerId
     val selectedExternalPlayer = availableExternalPlayers.firstOrNull {
         it.id == effectiveExternalPlayerId
     }
@@ -1058,6 +1078,7 @@ private fun PlaybackSettingsSection(
                             valueRange = -50..50,
                             step = 5,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("x-playback-ui-scale")),
                             onValueChange = PlayerSettingsRepository::setDesktopUiScalePercent,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
@@ -1071,6 +1092,7 @@ private fun PlaybackSettingsSection(
                             valueRange = -50..50,
                             step = 5,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("x-playback-control-icon-scale")),
                             onValueChange = PlayerSettingsRepository::setDesktopControlIconScalePercent,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
@@ -1139,6 +1161,9 @@ private fun PlaybackSettingsSection(
                             description = stringResource(Res.string.settings_playback_external_player_forward_subtitles_description),
                             checked = autoPlayPlayerSettings.externalPlayerForwardSubtitles,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(
+                                SettingsScrollAnchor.searchKey("x-playback-external-player-forward-subtitles"),
+                            ),
                             onCheckedChange = PlayerSettingsRepository::setExternalPlayerForwardSubtitles,
                         )
                     }
@@ -1176,6 +1201,9 @@ private fun PlaybackSettingsSection(
                             description = stringResource(Res.string.settings_playback_fine_speed_increments_description),
                             checked = autoPlayPlayerSettings.desktopPlaybackSpeedFineIncrementsEnabled,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(
+                                SettingsScrollAnchor.searchKey("x-playback-fine-speed-increments"),
+                            ),
                             onCheckedChange = PlayerSettingsRepository::setDesktopPlaybackSpeedFineIncrementsEnabled,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
@@ -1299,6 +1327,7 @@ private fun PlaybackSettingsSection(
                             },
                             selectedValue = autoPlayPlayerSettings.desktopHudLayout,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("x-playback-hud-layout")),
                             onSelected = PlayerSettingsRepository::setDesktopHudLayout,
                         )
                         if (autoPlayPlayerSettings.desktopHudLayout == DesktopHudLayout.Minimal) {
@@ -1308,6 +1337,9 @@ private fun PlaybackSettingsSection(
                                 description = stringResource(Res.string.settings_playback_hud_layout_pills_description),
                                 checked = autoPlayPlayerSettings.desktopMinimalHudPillsEnabled,
                                 isTablet = isTablet,
+                                modifier = Modifier.settingsScrollAnchor(
+                                    SettingsScrollAnchor.searchKey("x-playback-hud-layout-pills"),
+                                ),
                                 onCheckedChange = PlayerSettingsRepository::setDesktopMinimalHudPillsEnabled,
                             )
                             SettingsGroupDivider(isTablet = isTablet)
@@ -1319,6 +1351,9 @@ private fun PlaybackSettingsSection(
                                     autoPlayPlayerSettings.desktopMinimalHudPillsEnabled,
                                 enabled = autoPlayPlayerSettings.desktopMinimalHudPillsEnabled,
                                 isTablet = isTablet,
+                                modifier = Modifier.settingsScrollAnchor(
+                                    SettingsScrollAnchor.searchKey("x-playback-hud-dock-from-bar"),
+                                ),
                                 onCheckedChange = PlayerSettingsRepository::setDesktopDockPanelFromBarEnabled,
                             )
                         }
@@ -1328,6 +1363,7 @@ private fun PlaybackSettingsSection(
                             description = stringResource(Res.string.settings_playback_seek_handle_description),
                             checked = autoPlayPlayerSettings.desktopSeekHandleEnabled,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("x-playback-seek-handle")),
                             onCheckedChange = PlayerSettingsRepository::setDesktopSeekHandleEnabled,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
@@ -1336,6 +1372,7 @@ private fun PlaybackSettingsSection(
                             description = stringResource(Res.string.settings_playback_hud_vignette_description),
                             checked = autoPlayPlayerSettings.desktopHudVignetteEnabled,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("x-playback-hud-vignette")),
                             onCheckedChange = PlayerSettingsRepository::setDesktopHudVignetteEnabled,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
@@ -1350,6 +1387,9 @@ private fun PlaybackSettingsSection(
                             description = stringResource(Res.string.settings_playback_always_show_clock_description),
                             checked = autoPlayPlayerSettings.desktopAlwaysShowClockEnabled,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(
+                                SettingsScrollAnchor.searchKey("x-playback-always-show-clock"),
+                            ),
                             onCheckedChange = PlayerSettingsRepository::setDesktopAlwaysShowClockEnabled,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
@@ -1358,6 +1398,7 @@ private fun PlaybackSettingsSection(
                             description = stringResource(Res.string.settings_playback_info_panel_description),
                             checked = autoPlayPlayerSettings.desktopPlaybackInfoPanelEnabled,
                             isTablet = isTablet,
+                            modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("x-playback-info-panel")),
                             onCheckedChange = PlayerSettingsRepository::setDesktopPlaybackInfoPanelEnabled,
                         )
                     }
@@ -3191,12 +3232,14 @@ private fun PlaybackSettingsSection(
             selectedPlayerId = effectiveExternalPlayerId,
             onPlayerSelected = { player ->
                 if (player.isAvailable || ExternalPlayerPlatform.configurePlayer(player.id)) {
+                    externalPlayersRefreshToken++
                     PlayerSettingsRepository.setExternalPlayerId(player.id)
                     showExternalPlayerAppDialog = false
                 }
             },
             onPlayerConfigured = { player ->
                 if (ExternalPlayerPlatform.configurePlayer(player.id)) {
+                    externalPlayersRefreshToken++
                     PlayerSettingsRepository.setExternalPlayerId(player.id)
                     showExternalPlayerAppDialog = false
                 }

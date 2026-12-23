@@ -89,7 +89,7 @@ internal object AuthenticatedPortableZipProbe {
                     assertTrue(received > 0)
                     assertEquals(served.size.toLong(), total)
                 }
-            fun rejectAtInstall(file: File, message: String) {
+            suspend fun rejectAtInstall(file: File, message: String) {
                 val error = assertFailsWith<IllegalStateException> { requireCompleteZipForInstall(file) }
                 assertTrue(error.message.orEmpty().contains(message), error.message)
                 // Exercise the public installer too: rejection must precede Windows helpers/fallback.

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.updater
 
+import com.nuvio.app.core.build.PackagedBuild
+
 import androidx.compose.runtime.Composable
 
 /**
@@ -63,3 +65,14 @@ internal expect fun platformUpdatePrompt(
     downloadedPath: String?,
     isDownloading: Boolean,
 ): PlatformUpdatePrompt?
+
+/**
+ * The running build as the update rules may see it. A nightly stamp makes every stable release an
+ * offer to leave the nightly channel; where no such channel can be chosen (Linux, whose nightlies
+ * are test builds) that would offer the stable release for good, an older one included, so the
+ * stamp is left out and only the version decides.
+ */
+internal fun channelRankedBuild(
+    build: PackagedBuild?,
+    nightlySelectable: Boolean = nightlyChannelSelectable,
+): PackagedBuild? = build.takeIf { nightlySelectable }
