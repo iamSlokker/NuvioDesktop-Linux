@@ -116,14 +116,26 @@ internal object DesktopAccountSlots {
     // That lazy runs activeSlotDir under DesktopStorage's store lock, while the code below takes
     // the store lock (registry reads) under this one; resolving it first keeps the order one-way.
 
-    /** See [com.nuvio.app.core.auth.PlatformAccountScope.onAuthenticated]. */
-    fun onAuthenticated(userId: String): Boolean {
+    /**
+     * See [com.nuvio.app.core.auth.PlatformAccountScope.onAuthenticated]. [prepareNewFolder] gets the folder
+     * made for [userId] when the one in use is someone else's, before the restart into it.
+     */
+    fun onAuthenticated(userId: String, prepareNewFolder: (Path) -> Unit = {}): Boolean {
         if (userId.isBlank()) return false
         DesktopStorage.accountDir
-        return synchronized(this) { switchForSignIn(userId) }
+        return synchronized(this) { switchForSignIn(userId, prepareNewFolder) }
     }
 
-    private fun switchForSignIn(userId: String): Boolean {
+    /** False when the folder in use belongs to an account other than [userId]. */
+    fun isActiveFolderOpenTo(userId: String): Boolean {
+        DesktopStorage.accountDir
+        return synchronized(this) {
+            val owner = activeSlot?.let { registry.getString(ownerKey(it)) }
+            owner == null || owner == userId
+        }
+    }
+
+    private fun switchForSignIn(userId: String, prepareNewFolder: (Path) -> Unit): Boolean {
         val active = activeSlot ?: return false
         val owner = registry.getString(ownerKey(active))
         if (owner == userId) return false
@@ -156,6 +168,7 @@ internal object DesktopAccountSlots {
         // The folder in use belongs to someone else (sessions out of step with the registry):
         // never let this account read or write it.
         val fresh = newSlot()
+        prepareNewFolder(accountsRoot.resolve(fresh))
         claim(fresh, userId)
         registry.putString(ActiveKey, fresh)
         registry.flush()
